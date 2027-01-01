@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>二十四山快答</title>
+<meta name="claude:search" content="二十四山計時測驗小遊戲：畫面給一個羅盤度數，玩家在 24 個字的鍵盤按出是哪一山，每題限時 15 秒並記錄反應時間。可選 10 題過關測驗、24 山全走一遍或只練弱點。紅漆底、銅金色羅盤盤面。A timed luopan / feng shui compass quiz and flashcard drill.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#b3161d,#2e080b);--deep:light-dark(#8a0d13,#1b0406);--gold:light-dark(#f4bf45,#dca233);--pale:light-dark(#fde7ae,#efd493);--pool:light-dark(#fff,#f7eedd);--ink:#1d0b08;--fg:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h1{font-weight:900;font-size:clamp(32px,9vw,46px);line-height:1.05}h2{font-size:18px;line-height:1.3}
+[hidden]{display:none!important}
+.k{font-family:"LXGW WenKai TC","BiauKai","DFKai-SB","Kaiti TC",serif;font-weight:700}
+.n{font-family:"Barlow Semi Condensed","Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums;font-weight:700}
+button{font:inherit;font-weight:700;min-height:48px;border:0;border-radius:8px;padding:8px 16px;background:var(--gold);color:var(--ink);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button.line{background:transparent;color:var(--fg);box-shadow:inset 0 0 0 2px var(--gold)}
+button:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+svg{display:block;width:100%}
+.band{padding:24px max(5vw,16px)}.in{max-width:920px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#home .top{display:grid;gap:16px;padding-block:20px 24px}
+#homeDial{max-width:440px;margin:0 auto}
+.go{display:grid;grid-template-columns:1fr 1fr;gap:10px}.go #b10{grid-column:1/-1;min-height:56px;font-size:19px}
+.sway{animation:sway 5s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+.log{background:var(--deep);display:block;min-height:180px}
+.log .in{display:grid;gap:22px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.figs b{display:block;font-size:34px;line-height:1.1;color:var(--gold)}.figs span{font-size:14px}
+.runs{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;align-items:end;height:120px;margin-top:10px}
+.runs div{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center;font-size:14px;line-height:1.3}
+.runs i{display:block;border-radius:3px 3px 0 0;box-shadow:inset 0 0 0 2px var(--gold)}.runs .p i{background:var(--gold)}
+.small{font-size:14px}
+@media(min-width:760px){#home .top{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:40px;align-items:center}#homeDial{grid-row:1/4;width:100%}#home .top>div:first-child{align-self:end}#home .go{align-self:start}}
+</style>
+<main id="home">
+  <div class="band" style="padding-block:0"><div class="in top">
+    <div>
+      <h1>二十四山快答</h1>
+      <p style="margin-top:8px">看度數，按出是哪一山。<br>每題限 15 秒，10 題對 9 題過關。</p>
+    </div>
+    <svg id="homeDial" viewBox="-188 -172 376 344" role="img" aria-label="二十四山羅盤，南方在上"></svg>
+    <div class="go">
+      <button id="b10">開始 10 題測驗</button>
+      <button id="b24" class="line">24 山全走一遍</button>
+      <button id="bw" class="line">只練弱點</button>
+    </div>
+  </div></div>
+  <section class="band log"><div class="in">
+    <div id="stats"></div>
+    <p id="where" class="small">紀錄存在這台裝置的瀏覽器。</p>
+  </div></section>
+</main>
+
+<style>
+#play{height:100%;min-height:560px;max-width:560px;margin:0 auto;padding:8px 16px 14px;display:grid;grid-template-rows:auto minmax(170px,1fr) 8px auto auto;gap:10px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bar button{min-height:44px;padding:4px 14px}
+.bar .n{font-size:20px}#sec{min-width:4.2em;text-align:right}
+#playDial{height:100%;min-height:0}
+#num{font-size:82px}
+.track{background:var(--deep);border-radius:4px;overflow:hidden}.track i{display:block;height:100%;background:var(--pale);transform-origin:left}
+#say{min-height:76px;display:flex;align-items:center;gap:12px;font-size:15px;line-height:1.45}#say p{flex:1}#say b{font-size:18px}
+#say button{flex:none}
+#pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+#pad button{padding:0;font-size:27px;line-height:1;min-height:50px;position:relative}
+#pad .s{background:var(--pale)}#pad .g{background:var(--pool)}
+#pad.done button{opacity:.38}
+#pad.done .yes{opacity:1;background:var(--ink);color:#fff;box-shadow:0 0 0 3px var(--fg)}
+#pad.done .no{opacity:1;text-decoration:line-through;text-decoration-thickness:3px}
+@media(min-width:760px){#play{max-width:920px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto 8px minmax(76px,1fr) auto minmax(0,1fr);column-gap:40px;max-height:640px;padding-block:20px}
+.bar,.track{grid-column:1/-1}#playDial{grid-column:1;grid-row:3/6}#say{grid-column:2;grid-row:3;align-items:end}#pad{grid-column:2;grid-row:4}}
+</style>
+<main id="play" hidden>
+  <div class="bar"><button id="quit" class="line">結束</button><span id="cnt" class="n"></span><span id="sec" class="n"></span></div>
+  <svg id="playDial" viewBox="-164 -164 328 328" role="img" aria-label="題目度數"></svg>
+  <div class="track"><i id="fill"></i></div>
+  <div id="say" aria-live="polite"><p id="msg"></p><button id="next" hidden>下一題</button></div>
+  <div id="pad"></div>
+</main>
+
+<style>
+#end .top{display:grid;gap:14px}
+#score{font-size:18px}
+.rows{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.rows li{display:grid;grid-template-columns:3.4em 1.6em minmax(0,1fr) 3.6em;gap:10px;align-items:center;min-height:44px}
+.rows .n{font-size:20px}.rows .k{font-size:27px;line-height:1}
+.rows .t{text-align:right}
+.rows .b{position:relative;height:28px;background:var(--bg);border-radius:4px;overflow:hidden}
+.rows .b i{position:absolute;inset:0 auto 0 0;background:var(--gold)}
+.rows .x .b i{background:var(--ink)}
+.rows .b span{position:absolute;inset:0;padding:0 8px;font-size:14px;line-height:28px;white-space:nowrap}
+#end .go{margin-top:4px}
+</style>
+<main id="end" hidden>
+  <div class="band"><div class="in top">
+    <h1 id="verdict"></h1>
+    <p id="score"></p>
+    <div class="go"><button id="again" style="grid-column:1/-1;min-height:56px;font-size:19px">再來一輪</button><button id="ew" class="line">只練弱點</button><button id="back" class="line">回羅盤</button></div>
+  </div></div>
+  <section class="band log"><div class="in" style="gap:10px"><h2>每題花的時間（滿格 15 秒）</h2><ol id="rows" class="rows"></ol></div></section>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const M=[...'子癸丑艮寅甲卯乙辰巽巳丙午丁未坤申庚酉辛戌乾亥壬'];            // index × 15° = 該山中心
+const G=[['坎','北',1],['艮','東北',8],['震','東',3],['巽','東南',4],['離','南',9],['坤','西南',2],['兌','西',7],['乾','西北',6]];
+const KEYS=[...'子丑寅卯辰巳午未申酉戌亥甲乙丙丁庚辛壬癸乾坤艮巽'];
+const LIMIT=15000,SLOW=8000;
+const idx=d=>Math.round(d/15)%24, gua=i=>G[Math.floor((i+1)/3)%8];
+const need=n=>Math.ceil(n*.9), sec=ms=>(ms/1000).toFixed(1);
+const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const degOf=i=>(i*15+rnd(15)-7+360)%360;
+const right=q=>q.a===M[idx(q.d)];
+
+/* ---------- 紀錄：本機一份，登入時同步到自己的帳號 ---------- */
+const KEY='ershan-rounds-v1';
+let rounds=[],col=null;
+const clean=(id,o)=>{if(!o||!Array.isArray(o.q)||!Number.isFinite(o.t))return null;
+  const q=o.q.filter(x=>x&&Number.isInteger(x.d)&&x.d>=0&&x.d<360&&Number.isFinite(x.s)).map(x=>({d:x.d,a:M.includes(x.a)?x.a:'',s:Math.min(Math.max(x.s,0),LIMIT)}));
+  return q.length?{id:String(id),t:o.t,m:['10','24','w'].includes(o.m)?o.m:'w',q}:null};
+try{rounds=(JSON.parse(localStorage.getItem(KEY))||[]).map(r=>{const c=clean(r.id,r);if(c&&r.ok)c.ok=1;return c}).filter(Boolean)}catch(e){}
+const store=()=>{rounds.sort((a,b)=>a.t-b.t);rounds=rounds.slice(-300);try{localStorage.setItem(KEY,JSON.stringify(rounds))}catch(e){}};
+const push=async r=>{if(!col||r.ok)return;try{await col.doc(r.id).set({t:r.t,m:r.m,q:r.q});r.ok=1;store()}catch(e){}};
+const sync=async()=>{try{
+  const [db,user]=await Promise.all([window.claude?.use?.('db'),window.claude?.use?.('user')]);
+  const uid=await user?.id();if(!db||!uid)return;
+  const c=db.collection('data/users/'+uid),s=await c.orderBy('t','desc').limit(300).get();
+  for(const d of s.docs){const r=clean(d.id,d.data());if(!r)continue;r.ok=1;const i=rounds.findIndex(x=>x.id===r.id);if(i<0)rounds.push(r);else rounds[i].ok=1}
+  col=c;store();$('where').textContent='紀錄存在你的帳號，手機和電腦共用。';
+  if(!$('home').hidden)home();
+  for(const r of rounds.filter(r=>!r.ok))await push(r);
+}catch(e){}};
+
+/* ---------- 統計 ---------- */
+const avg=r=>r.q.reduce((s,q)=>s+q.s,0)/r.q.length, hits=r=>r.q.filter(right).length, passed=r=>hits(r)>=need(r.q.length);
+const board=()=>{ // 每山取最近 3 次；答錯以 20 秒計，只用來排序
+  const h=M.map(()=>[]);
+  for(let i=rounds.length-1;i>=0;i--)for(const q of [...rounds[i].q].reverse()){const l=h[idx(q.d)];if(l.length<3)l.push(q)}
+  return h.map((l,i)=>({i,n:l.length,bad:l.some(q=>!right(q)),v:l.length?l.reduce((s,q)=>s+(right(q)?q.s:20000),0)/l.length:0}))};
+const weak=()=>board().filter(x=>x.n&&(x.bad||x.v>SLOW)).sort((a,b)=>b.v-a.v).slice(0,6);
+const weakPool=()=>{const w=weak().map(x=>x.i);
+  for(const x of board().sort((a,b)=>(a.n?1:0)-(b.n?1:0)||b.v-a.v)){if(w.length>=5)break;if(!w.includes(x.i))w.push(x.i)}return w};
+
+/* ---------- 羅盤（南在上，順時針遞增，同講義） ---------- */
+const P=(r,d)=>{const a=(d-180)*Math.PI/180;return (r*Math.sin(a)).toFixed(2)+' '+(-(r*Math.cos(a))).toFixed(2)};
+const wedge=(r1,r2,a,b)=>`M${P(r1,a)}L${P(r2,a)}A${r2} ${r2} 0 0 1 ${P(r2,b)}L${P(r1,b)}A${r1} ${r1} 0 0 0 ${P(r1,a)}Z`;
+const word=(r,d,t,size,fill,cls)=>{const [x,y]=P(r,d).split(' ');return `<text x="${x}" y="${y}" dy=".36em" text-anchor="middle" font-size="${size}" fill="${fill}" class="${cls}">${t}</text>`};
+const dial=(el,o)=>{
+  const inR=o.names?74:104,sepR=o.names?74:110;let s=`<circle r="157" cy="4" fill="#0004"/><circle r="156" fill="var(--ink)"/>`;
+  for(let i=0;i<24;i++){const on=o.hit===i||o.weak?.has(i);
+    s+=`<path d="${wedge(110,150,i*15-7.5,i*15+7.5)}" fill="${on?'var(--ink)':'var(--gold)'}" stroke="var(--ink)" stroke-width=".8"/>`;
+    if(o.names||o.hit===i)s+=word(130,i*15,M[i],o.hit===i?31:24,on?(o.hit===i?'#fff':'var(--gold)'):'var(--ink)','k')}
+  if(o.names)G.forEach((g,i)=>{s+=`<path d="${wedge(74,110,i*45-22.5,i*45+22.5)}" fill="var(--pale)" stroke="var(--ink)" stroke-width=".8"/>`+word(92,i*45,g[1]+g[0],14,'var(--ink)','')});
+  for(let i=0;i<8;i++)s+=`<path d="M${P(sepR,i*45+22.5)}L${P(150,i*45+22.5)}" stroke="var(--bg)" stroke-width="3"/>`;
+  s+=`<circle r="${inR}" fill="var(--pool)" stroke="var(--ink)" stroke-width="2"/>`;
+  if(o.names){
+    for(const d of [0,90,180,270])s+=word(d%180?172:164,d,d+'°',14,'var(--fg)','n');
+    s+=`<path d="M0-72V72M-72 0H72" stroke="#c8161d" stroke-width="1"/><g class="sway"><path d="M0-60 7 0H-7Z" fill="#c8161d"/><path d="M0 60 7 0H-7Z" fill="var(--ink)"/></g><circle r="5" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.5"/>`;
+  }else{
+    s+=`<text id="num" class="n" dy=".35em" text-anchor="middle" fill="var(--ink)">${o.text}</text>`;
+    if(o.at!=null)s+=`<path d="M${P(103,o.at)}L${P(88,o.at-5)}L${P(88,o.at+5)}Z" fill="#c8161d"/>`;
+  }
+  el.innerHTML=s};
+
+/* ---------- 畫面 ---------- */
+let view='home',R=null,last=null,tid=0,raf=0,t0=0;
+const show=v=>{view=v;for(const i of ['home','play','end'])$(i).hidden=i!==v;scrollTo(0,0)};
+const home=()=>{
+  const w=weak();dial($('homeDial'),{names:1,weak:new Set(w.map(x=>x.i))});
+  $('bw').disabled=!rounds.length;$('bw').style.opacity=rounds.length?1:.5;
+  const t=rounds.filter(r=>r.m==='10'),ok=t.filter(passed);
+  if(!rounds.length){$('stats').innerHTML='<h2>還沒有紀錄</h2><p>玩完第一輪，這裡會出現最佳平均秒數；答錯或太慢的山，盤面上會變成黑格。</p>';return}
+  const best=ok.length?sec(Math.min(...ok.map(avg))):'—',tail=t.slice(-10);
+  $('stats').innerHTML=`<div class="figs"><div><b class="n">${best}</b><span>過關輪最佳平均</span></div><div><b class="n">${ok.length}／${t.length}</b><span>10 題測驗過關</span></div><div><b class="n">${rounds.reduce((s,r)=>s+r.q.length,0)}</b><span>累計題數</span></div></div>`
+   +`<p style="margin-top:18px">${w.length?`目前弱點是<b class="k" style="font-size:22px"> ${w.map(x=>M[x.i]).join('、')}</b>。盤面黑格＝最近 3 次有答錯，或平均超過 8 秒。`:'目前沒有弱點：練過的山最近 3 次都答對，且平均在 8 秒內。'}</p>`
+   +(tail.length?`<h2 style="margin-top:18px">最近 10 輪測驗平均秒數（實心＝過關）</h2><div class="runs">${tail.map(r=>`<div class="${passed(r)?'p':''}"><span class="n">${sec(avg(r))}</span><i style="height:${Math.max(4,avg(r)/LIMIT*96)}px"></i></div>`).join('')}</div>`:'')};
+
+$('pad').innerHTML=KEYS.map((c,i)=>`<button class="k ${i<12?'':i<20?'s':'g'}" data-c="${c}">${c}</button>`).join('');
+const stop=()=>{clearTimeout(tid);cancelAnimationFrame(raf)};
+const pad=(ans,mine)=>{$('pad').className=ans?'done':'';for(const b of $('pad').children){b.classList.toggle('yes',b.dataset.c===ans);b.classList.toggle('no',!!mine&&b.dataset.c===mine&&mine!==ans)}};
+const begin=(m,saved)=>{stop();
+  const pick=m==='24'?shuffle(M.keys()):m==='10'?shuffle(M.keys()).slice(0,10):(()=>{const p=weakPool();let a=[];while(a.length<10){const s=shuffle(p);if(a.length&&s[0]===a[a.length-1])s.push(s.shift());a.push(...s)}return a.slice(0,10)})();
+  R=saved||{m,qs:pick.map(degOf),a:[]};R.st='ready';show('play');pad();
+  $('next').hidden=true;$('msg').textContent='按下面的字作答，計時從度數出現開始。';$('sec').textContent='';$('fill').style.transform='';
+  $('cnt').textContent=`${R.a.length+1}／${R.qs.length}`;
+  let c=3;const tick=()=>{if(!c)return ask();dial($('playDial'),{text:c--});tid=setTimeout(tick,600)};tick()};
+const ask=note=>{stop();const d=R.qs[R.a.length];
+  $('cnt').textContent=`${R.a.length+1}／${R.qs.length}`;$('next').hidden=true;$('msg').textContent=note||'';pad();
+  dial($('playDial'),{text:d+'°'});R.st='ask';t0=performance.now();
+  const loop=()=>{const e=performance.now()-t0;if(e>=LIMIT)return answer('');$('sec').textContent=sec(e)+' 秒';$('fill').style.transform=`scaleX(${1-e/LIMIT})`;raf=requestAnimationFrame(loop)};loop()};
+const answer=c=>{if(R?.st!=='ask')return;
+  const s=Math.round(Math.min(performance.now()-t0,LIMIT));stop();R.st='show';
+  const d=R.qs[R.a.length],i=idx(d),g=gua(i),ok=c===M[i];R.a.push({d,a:c,s});
+  $('sec').textContent=sec(s)+' 秒';dial($('playDial'),{text:d+'°',hit:i,at:d});pad(M[i],c);
+  if(ok){$('msg').innerHTML=`<b>對，${M[i]}山</b><br>${g[0]}卦・${g[1]}`;tid=setTimeout(next,750)}
+  else{$('msg').innerHTML=`<b>${c?`不是${c}，是${M[i]}山`:`時間到，是${M[i]}山`}</b>（${g[0]}卦・${g[1]}）<br>最接近的 15 倍數是 ${i*15}°，那是${M[i]}山的中心。`;
+    $('next').textContent=R.a.length<R.qs.length?'下一題':'看結果';$('next').hidden=false;$('next').focus({preventScroll:true})}};
+const next=()=>{if(R?.st!=='show')return;R.a.length<R.qs.length?ask():finish()};
+const finish=()=>{stop();const t=Date.now();last={id:'r'+t+'-'+rnd(1e6),t,m:R.m,q:R.a};R=null;
+  const prev=rounds.filter(r=>r.m==='10'&&passed(r));rounds.push(last);store();push(last);end(prev)};
+const end=(prev=rounds.filter(r=>r.id!==last.id&&r.m==='10'&&passed(r)))=>{
+  const n=last.q.length,h=hits(last),a=avg(last),p=passed(last),test=last.m!=='w';
+  $('verdict').textContent=test?(p?'過關':'還沒過關'):'弱點練完';
+  let t=`答對 ${h}／${n}，平均每題 ${sec(a)} 秒。`;
+  if(test&&!p)t+=`過關要對 ${need(n)} 題。`;
+  if(last.m==='10'&&p&&prev.length){const b=Math.min(...prev.map(avg)),x=(a-b)/1000;t+=Math.abs(x)<.05?'和最佳紀錄一樣快。':x<0?`比原本的最佳紀錄快 ${(-x).toFixed(1)} 秒。`:`比最佳紀錄慢 ${x.toFixed(1)} 秒。`}
+  $('score').textContent=t;
+  $('again').textContent=last.m==='10'?'再來 10 題':last.m==='24'?'再走一遍 24 山':'再練一輪弱點';$('ew').style.display=last.m==='w'?'none':'';
+  $('rows').innerHTML=last.q.map(q=>{const ok=right(q),i=idx(q.d);return `<li class="${ok?'':'x'}"><span class="n">${q.d}°</span><span class="k">${M[i]}</span><span class="b"><i style="width:${Math.max(1,q.s/LIMIT*100)}%"></i>${ok?'':`<span>${q.a?'你填 '+q.a:'逾時'}</span>`}</span><span class="n t">${sec(q.s)}</span></li>`}).join('');
+  show('end')};
+
+/* ---------- 操作 ---------- */
+$('pad').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(b&&e.button===0)answer(b.dataset.c)});
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&e.detail===0)answer(b.dataset.c)}); // 鍵盤操作
+$('b10').onclick=()=>begin('10');$('b24').onclick=()=>begin('24');$('bw').onclick=$('ew').onclick=()=>begin('w');
+$('again').onclick=()=>begin(last.m);$('next').onclick=next;
+$('quit').onclick=()=>{stop();R=null;home();show('home')};$('back').onclick=()=>{home();show('home')};
+document.addEventListener('visibilitychange',()=>{if(R?.st==='ask'&&document.hidden){stop();R.st='away'}
+  else if(R?.st==='away'&&!document.hidden){const n=R.a.length,i=idx(R.qs[n]);R.qs[n]=degOf(R.m==='10'?shuffle(M.keys()).find(x=>!R.qs.some(d=>idx(d)===x)):i);ask('剛才離開了畫面，這題換度數重新計時。')}});
+
+const start=d=>{home();
+  if(d?.v==='play'&&d.R?.qs&&d.R.a.length<d.R.qs.length)begin(d.R.m,d.R);
+  else if(d?.v==='end'&&d.last){last=d.last;end()}
+  sync()};
+window.claude?.hot?.snapshot?.(()=>({v:view,R:R&&{m:R.m,qs:R.qs,a:R.a},last}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
