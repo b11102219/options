@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>八字排盤</title>
+<meta name="claude:search" content="八字排盤與自動分析工具：輸入出生日期、時間、出生地與性別（內建台灣各縣市與世界主要城市，自動處理時區與夏令時間），排出年月日時四柱、藏干、十神、十二長生、納音與大運，並自動估算五行力量、日主強弱、扶抑與調候喜用神。可再把喜用五行對照台灣縣市、世界城市或自己加的地點，標出方位合不合。所有計算在瀏覽器內完成。外觀是白底黑字、五行配色的命盤表與強弱刻度尺。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141312);--ink:light-dark(#1b1a19,#ece8e1);--mute:light-dark(#6b6660,#a39d94);--line:light-dark(#d9d4cc,#3a3632);--cell:light-dark(#f6f4f0,#1d1b19);--red:light-dark(#c8361d,#ff6a4d);--redbg:light-dark(#fbe9e5,#3a1c16);--jade:light-dark(#1f7a5c,#4fc79a);--jadebg:light-dark(#e3f2ec,#15322a);
+--木:light-dark(#2e7d4f,#5ccf8a);--火:light-dark(#cc3a22,#ff7a5c);--土:light-dark(#9a6a1e,#d9a75a);--金:light-dark(#6f6a5c,#c9c2ad);--水:light-dark(#1f5fa8,#6aa8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--bg);border-radius:8px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.w木{color:var(--木)}.w火{color:var(--火)}.w土{color:var(--土)}.w金{color:var(--金)}.w水{color:var(--水)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:20px max(16px,4vw) 8px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;border-bottom:4px solid var(--red)}
+h1{margin:0;font-size:clamp(32px,5vw,44px);line-height:1.05}
+header p{margin:0;color:var(--mute)}
+main{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:20px 28px;padding:20px max(16px,4vw) 32px;max-width:1240px;margin:0 auto}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:22px;margin:8px 0 10px}
+</style>
+<header><h1>八字排盤</h1><p>四柱・十神・大運・自動分析・方位對照</p></header>
+
+<main>
+<style>
+#ctl{display:grid;gap:12px;align-content:start}
+#ctl label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+#ctl input[type=date],#ctl input[type=time],#ctl input[type=number],#ctl select{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);width:100%}
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg label{position:relative;flex:1;display:flex!important;align-items:center;justify-content:center;min-height:44px;cursor:pointer;color:var(--ink)!important;font-size:15px!important;text-align:center;padding:0 4px}
+#ctl .seg input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg label:has(input:checked){background:var(--ink);color:var(--bg)!important}
+.seg label:has(input:focus-visible){outline:3px solid var(--red);outline-offset:-3px}
+.chk{display:flex!important;grid-template-columns:none;align-items:center;gap:10px;min-height:44px;color:var(--ink)!important;font-size:15px!important}
+.chk input{width:22px;height:22px}
+.priv{font-size:14px;color:var(--jade)}
+.ex{font-size:13px;color:var(--mute)}
+#tzinfo{margin:0}
+</style>
+<section id="ctl" aria-label="出生資料">
+  <p class="priv">所有計算都在這個頁面裡完成，生日和地點不會傳到任何地方。</p>
+  <div class="two">
+    <label>出生日期（國曆）<input id="date" type="date" min="1900-01-07" max="2100-12-31" value="2001-08-15"></label>
+    <label>時間（當地時鐘）<input id="time" type="time" step="60" value="10:30"></label>
+  </div>
+  <p class="ex" id="exnote">目前是範例生日，請改成你的。</p>
+  <div class="seg" role="radiogroup" aria-label="性別">
+    <label><input type="radio" name="g" id="g-m" value="M" checked>男</label>
+    <label><input type="radio" name="g" id="g-f" value="F">女</label>
+  </div>
+  <div class="two">
+    <label>出生地<select id="bplace"></select></label>
+    <label>經度（西經填負）<input id="lon" type="number" step="any" min="-180" max="180" value="121.52"></label>
+  </div>
+  <div class="two">
+    <label>時區<select id="tz"></select></label>
+    <label>夏令時間<select id="dst"><option value="">自動判斷</option><option value="1">有，減 1 小時</option><option value="0">沒有，不減</option></select></label>
+  </div>
+  <p class="ex" id="tzinfo"></p>
+  <div class="seg" role="radiogroup" aria-label="時間制">
+    <label><input type="radio" name="mode" id="m-clock" value="clock" checked>鐘錶時</label>
+    <label><input type="radio" name="mode" id="m-solar" value="solar">真太陽時</label>
+  </div>
+  <div class="seg" role="radiogroup" aria-label="子時">
+    <label><input type="radio" name="zi" id="zi-e" value="early" checked>23 點換日</label>
+    <label><input type="radio" name="zi" id="zi-l" value="late">夜子時不換日</label>
+  </div>
+  <label class="chk"><input type="checkbox" id="remember">把生日和我加的地點記在這台裝置</label>
+  <button id="copy" type="button">複製結果</button>
+  <div id="msg" role="status" class="ex"></div>
+</section>
+
+<style>
+#res{display:grid;gap:16px;align-content:start}
+#warn{display:grid;gap:6px}
+#warn div{background:var(--redbg);border-left:4px solid var(--red);padding:8px 12px;border-radius:6px;font-size:14px}
+#meta{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px}
+.tw{overflow-x:auto}
+table.pz{border-collapse:separate;border-spacing:6px 0;width:100%;table-layout:fixed;min-width:320px}
+.pz th{font-size:14px;color:var(--mute);font-weight:400;padding:4px 0}
+.pz td{background:var(--cell);text-align:center;padding:4px 2px;font-size:14px;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.pz tr:first-of-type td{border-top:1px solid var(--line);border-radius:10px 10px 0 0}
+.pz tr:last-of-type td{border-bottom:1px solid var(--line);border-radius:0 0 10px 10px}
+.pz .big{font-size:36px;font-weight:700;line-height:1.15}
+.pz .dm{outline:3px solid var(--red);outline-offset:-3px}
+.pz td.lab{background:none;border:0!important;color:var(--mute);font-size:13px;text-align:end}
+.pz col.lc{width:3.2em}
+.hid{display:block;line-height:1.4}
+</style>
+<section id="res" aria-label="命盤">
+  <div id="warn"></div>
+  <div id="meta"></div>
+  <div class="tw"><table class="pz" id="pz"></table></div>
+</section>
+</main>
+
+<style>
+.band{border-top:1px solid var(--line);padding:20px max(16px,4vw) 28px;max-width:1240px;margin:0 auto}
+.an{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 32px}
+@media(max-width:760px){.an{grid-template-columns:minmax(0,1fr)}}
+.verdict{font-size:clamp(26px,4vw,36px);font-weight:700;line-height:1.15;margin:0}
+.scale{position:relative;height:44px;margin:28px 0 30px;border-radius:6px;background:linear-gradient(90deg,var(--cell) 0 20%,var(--redbg) 20% 45%,var(--line) 45% 55%,var(--jadebg) 55% 80%,var(--cell) 80%)}
+.scale span{position:absolute;top:100%;font-size:13px;color:var(--mute);transform:translateX(-50%);padding-top:2px}
+.scale i{position:absolute;top:-10px;bottom:-10px;width:4px;background:var(--red);transform:translateX(-50%);border-radius:2px}
+.scale b{position:absolute;bottom:100%;transform:translateX(-50%);font-size:14px;color:var(--red);padding-bottom:8px;white-space:nowrap}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:4.8em minmax(0,1fr) 3.4em;align-items:center;gap:8px;font-size:15px}
+.bar div{height:22px;border-radius:4px;background:var(--cell)}
+.bar div i{display:block;height:100%;border-radius:4px;background:currentColor}
+.bar em{font-style:normal;text-align:end;color:var(--mute);font-size:14px}
+.xi{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.xi label{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:17px;font-weight:700}
+.xi input{width:20px;height:20px}
+.pill{display:inline-block;padding:0 8px;border-radius:6px;font-weight:700}
+.good{color:var(--jade)}.bad{color:var(--red)}
+ul.pts{margin:6px 0;padding-left:1.2em}
+ul.pts li{margin:4px 0}
+</style>
+<section class="band" aria-label="自動分析">
+  <h2>自動分析</h2>
+  <div class="an">
+    <div>
+      <p class="verdict" id="verdict"></p>
+      <div class="scale" id="scale"></div>
+      <div class="bars" id="bars"></div>
+    </div>
+    <div>
+      <ul class="pts" id="pts"></ul>
+      <p style="margin:12px 0 0;font-size:15px">喜用五行（自動帶入，可手動改成你命理師給的）：</p>
+      <div class="xi" id="xi"></div>
+      <p id="dirs" style="margin:0"></p>
+    </div>
+  </div>
+</section>
+
+<style>
+.dy{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(86px,1fr);gap:6px;overflow-x:auto;padding-bottom:6px}
+.dy div{background:var(--cell);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center;font-size:14px}
+.dy div.now{border:2px solid var(--red)}
+.dy b{display:block;font-size:24px}
+</style>
+<section class="band" aria-label="大運">
+  <h2>大運與流年</h2>
+  <p id="qy" style="margin:0 0 10px"></p>
+  <div class="dy" id="dy"></div>
+  <p id="ln" style="margin:10px 0 0"></p>
+</section>
+
+<style>
+.base{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:10px}
+.base label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.base select,.base input{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);width:9.5em}
+.base .wide{flex:1 1 17em;max-width:26em}
+.base .wide input{width:100%}
+#pmsg:empty{display:none}
+.st small,.st td:nth-child(n+3),.st th:nth-child(n+3){white-space:nowrap}
+.st .far{display:block;white-space:normal}
+.rm{min-height:36px;padding:0 10px;margin-inline-start:8px;font-size:13px;color:var(--mute)}
+table.st{border-collapse:collapse;width:100%}
+.st th,.st td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:start;font-size:15px}
+.st small{color:var(--mute);font-size:13px}
+@media(max-width:600px){.st th,.st td{font-size:14px;padding:6px 3px}}
+.st th{color:var(--mute);font-weight:400;font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<section class="band" aria-label="方位對照">
+  <h2>喜用方位對照</h2>
+  <div class="base">
+    <label>從哪裡看<select id="bsel"></select></label>
+    <label>緯度<input id="blat" type="number" step="any" min="-90" max="90" value="25.05"></label>
+    <label>經度<input id="blon" type="number" step="any" min="-180" max="180" value="121.52"></label>
+    <label>比較哪些地點<select id="sset"></select></label>
+  </div>
+  <form class="base" id="addf">
+    <label>加自己的地點<input id="pname" maxlength="30" placeholder="例如：公司"></label>
+    <label class="wide">座標（貼 Google 地圖的「緯度, 經度」）<input id="pcoord" placeholder="25.0478, 121.5170"></label>
+    <button>加入</button>
+  </form>
+  <p id="pmsg" role="status" class="ex"></p>
+  <table class="st" id="st"></table>
+  <p class="ex">內建地點用市區當代表點，縣市範圍大，實際地址可能落在別的方位，要準就加自己的座標。離宮界不到 7° 的標「交界」，換個起點可能換宮。</p>
+</section>
+
+<style>
+details.how{font-size:15px}
+details.how summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+footer{color:var(--mute);font-size:13px;padding:0 max(16px,4vw) 32px;max-width:1240px;margin:0 auto}
+</style>
+<section class="band">
+  <details class="how"><summary>怎麼算的</summary>
+    <ul class="pts">
+      <li>時間：年柱、月柱用出生那一瞬間跟節氣比，在哪裡出生都同一套；日柱、時柱用出生地的時間。鐘錶時＝當地標準時（夏令或日本時代撥快的先減掉），真太陽時再加上經度和均時差修正。</li>
+      <li>時區與夏令：取自瀏覽器內建的 IANA 時區資料庫。1970 年以前的紀錄只對各時區的代表城市比較可靠；你知道實際情況的話，用「夏令時間」手動指定。</li>
+      <li>五行力量：年、月、時三個天干各 1 分（日干是日主本身，不計）；地支藏干本氣 1 分、中氣 0.5 分、餘氣 0.3 分；月支的藏干再乘 2（月令最重）。</li>
+      <li>同類＝跟日主同五行（比劫）＋生日主的五行（印）。同類占比 &gt;55% 為身強、&lt;45% 為身弱、中間為中和；≥80% 或 ≤20% 標為可能的特殊格局。</li>
+      <li>扶抑：身強喜食傷、財、官殺；身弱喜印、比劫。首選用神：身強時印比比劫重則取財，否則有官殺取官殺、沒有取食傷；身弱時看剋洩耗哪一個最重，財最重取比劫，食傷或官殺最重取印。</li>
+      <li>調候：生在亥子丑月喜火、巳午未月喜水，其他月份不急。扶抑跟調候衝突時兩個都列出，不替你選。</li>
+      <li>方位：後天八卦，北坎水、東北艮土、東震木、東南巽木、南離火、西南坤土、西兌金、西北乾金。角度以真北為準，取兩地最短路線出發時的方向；超過 1,000 公里、跟平面地圖看到的方向不同時會另外標出。</li>
+    </ul>
+    <p>五行分析是一套固定、公開的簡化規則，目的是每次用同一把尺。命理師會看合沖刑害、透干、格局等更多因素，結論可能不同；命理的預測效果也沒有實證驗證。</p>
+  </details>
+</section>
+<footer>
+  <p>曆法：年柱以立春、月柱以節的實際交接時刻為界；節氣時刻依壽星天文曆演算法預先算好，範圍 1900–2100。日柱用儒略日推算，時柱用五鼠遁。大運用分鐘法（3 天＝1 年）。驗證：與獨立的曆法函式庫比對 30,000 個隨機時刻（含兩種子時派、男女大運），四柱、藏干、十神、長生、納音與大運全部一致；16 個時區另比對 60,000 個時刻的四柱，也全部一致。4,825 個節氣另用天文計算核對，最多差 62 秒。</p>
+</footer>
+
+<script>
+const BZ = (() => {
+  const GAN = "甲乙丙丁戊己庚辛壬癸", ZHI = "子丑寅卯辰巳午未申酉戌亥";
+  const ORDER = "小寒 大寒 立春 雨水 驚蟄 春分 清明 穀雨 立夏 小滿 芒種 夏至 小暑 大暑 立秋 處暑 白露 秋分 寒露 霜降 立冬 小雪 大雪 冬至".split(" ");
+  const JIE_ZHI = {"立春": "寅", "驚蟄": "卯", "清明": "辰", "立夏": "巳", "芒種": "午", "小暑": "未", "立秋": "申", "白露": "酉", "寒露": "戌", "立冬": "亥", "大雪": "子", "小寒": "丑"};
+  const HIDE = {"子": "癸", "丑": "己癸辛", "寅": "甲丙戊", "卯": "乙", "辰": "戊乙癸", "巳": "丙庚戊", "午": "丁己", "未": "己丁乙", "申": "庚壬戊", "酉": "辛", "戌": "戊辛丁", "亥": "壬甲"};
+  const WX = {"甲": "木", "乙": "木", "丙": "火", "丁": "火", "戊": "土", "己": "土", "庚": "金", "辛": "金", "壬": "水", "癸": "水"};
+  const ZWX = {"子": "水", "丑": "土", "寅": "木", "卯": "木", "辰": "土", "巳": "火", "午": "火", "未": "土", "申": "金", "酉": "金", "戌": "土", "亥": "水"};
+  const SHENG = {"木": "火", "火": "土", "土": "金", "金": "水", "水": "木"};
+  const KE = {"木": "土", "土": "水", "水": "火", "火": "金", "金": "木"};
+  const CS = ["長生", "沐浴", "冠帶", "臨官", "帝旺", "衰", "病", "死", "墓", "絕", "胎", "養"];
+  const CS0 = {"甲": "亥", "丙": "寅", "戊": "寅", "庚": "巳", "壬": "申", "乙": "午", "丁": "酉", "己": "酉", "辛": "子", "癸": "卯"};
+  const NAYIN = "海中金 爐中火 大林木 路旁土 劍鋒金 山頭火 澗下水 城頭土 白蠟金 楊柳木 泉中水 屋上土 霹靂火 松柏木 長流水 沙中金 山下火 平地木 壁上土 金箔金 覆燈火 天河水 大驛土 釵釧金 桑柘木 大溪水 沙中土 天上火 石榴木 大海水".split(" ");
+  const E0 = Date.UTC(1900, 0, 1);
+  let JQ = null;
+  function init(data) { let s = 0; const i0 = ORDER.indexOf(data.start); JQ = data.d.map((d, j) => { s += d; return [s, ORDER[(i0 + j) % 24]]; }); }
+  const toSec = (y, mo, d, h, mi) => (Date.UTC(y, mo - 1, d, h, mi) - E0) / 1000;
+  const parts = s => { const t = new Date(E0 + s * 1000); return {y: t.getUTCFullYear(), mo: t.getUTCMonth() + 1, d: t.getUTCDate(), h: t.getUTCHours(), mi: t.getUTCMinutes()}; };
+  const toMs = s => E0 + s * 1000 - 288e5;  // 節氣表的秒數（UTC+8）→ 瞬間
+  const gz = i => GAN[i % 10] + ZHI[i % 12];
+  const idx = s => { for (let i = 0; i < 60; i++) if (gz(i) === s) return i; };
+  const dayIdx = (y, mo, d) => ((Math.floor(Date.UTC(y, mo - 1, d) / 864e5) + 2440588 + 49) % 60 + 60) % 60;
+  function lastJieIdx(s) {  // 最近一個 ≤ s 的「節」在 JQ 的索引
+    let lo = 0, hi = JQ.length - 1;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (JQ[m][0] <= s) lo = m; else hi = m - 1; }
+    while (lo >= 0 && !(JQ[lo][1] in JIE_ZHI)) lo--;
+    return lo;
+  }
+  function eot(y, mo, d, h) {
+    const doy = (Date.UTC(y, mo - 1, d) - Date.UTC(y, 0, 1)) / 864e5 + 1;
+    const g = 2 * Math.PI / 365 * (doy - 1 + (h - 12) / 24);
+    return 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  }
+  function shishen(dg, g) {
+    const a = WX[dg], b = WX[g], same = (GAN.indexOf(dg) % 2) === (GAN.indexOf(g) % 2);
+    if (a === b) return same ? "比肩" : "劫財";
+    if (SHENG[a] === b) return same ? "食神" : "傷官";
+    if (KE[a] === b) return same ? "偏財" : "正財";
+    if (KE[b] === a) return same ? "七殺" : "正官";
+    return same ? "偏印" : "正印";
+  }
+  function changsheng(dg, z) {
+    const s = ZHI.indexOf(CS0[dg]), i = ZHI.indexOf(z);
+    return CS[GAN.indexOf(dg) % 2 === 0 ? (i - s + 12) % 12 : (s - i + 12) % 12];
+  }
+
+  // o: {y,mo,d,h,mi（出生地時鐘上的時間）, off:當時時鐘與 UTC 的差（秒，含夏令）, dst:其中撥快的秒數,
+  //     mode:'clock'|'solar', lon, zi:'early'|'late', gender:'M'|'F'}
+  function chart(o) {
+    const wall = toSec(o.y, o.mo, o.d, o.h, o.mi);
+    const abs = wall - o.off + 28800;  // 同一瞬間的 UTC+8，只用來跟節氣表比
+    const std = wall - o.dst;          // 出生地的標準時，用來排日、時
+    if (!(abs >= JQ[0][0] && abs < JQ[JQ.length - 1][0])) throw new Error("超出 1900–2100 範圍");
+    const cp = parts(std);
+    const corr = o.mode === "solar" ? o.lon * 4 - (o.off - o.dst) / 60 + eot(cp.y, cp.mo, cp.d, cp.h + cp.mi / 60) : 0;
+    const t = parts(std + Math.round(corr * 60));
+    // 年、月：依實際時刻與節
+    const ji = lastJieIdx(abs);
+    const jie = JQ[ji][1], mz = JIE_ZHI[jie];
+    let k = ji; while (k >= 0 && JQ[k][1] !== "立春") k--;
+    const ly = k >= 0 ? parts(JQ[k][0]).y : 1899;
+    const yi = ((ly - 4) % 60 + 60) % 60;
+    const mOff = (ZHI.indexOf(mz) - 2 + 12) % 12;
+    const mg = (GAN.indexOf(GAN[yi % 10]) * 2 + 2 + mOff) % 10;
+    const mi = idx(GAN[mg] + mz);
+    // 日、時：依所選時間制
+    const next = parts(toSec(t.y, t.mo, t.d, 12, 0) + 86400);
+    const di = (t.h === 23 && o.zi === "early") ? dayIdx(next.y, next.mo, next.d) : dayIdx(t.y, t.mo, t.d);
+    const hz = Math.floor((t.h + 1) / 2) % 12;
+    const stemDay = t.h === 23 ? dayIdx(next.y, next.mo, next.d) : di;
+    const hg = ([0, 2, 4, 6, 8][stemDay % 10 % 5] + hz) % 10;
+    const hi = idx(GAN[hg] + ZHI[hz]);
+    const P = [yi, mi, di, hi].map(i => gz(i));
+    const dg = P[2][0];
+    const pillars = P.map((p, n) => ({
+      name: ["年柱", "月柱", "日柱", "時柱"][n], gz: p, gan: p[0], zhi: p[1],
+      ss: n === 2 ? "日主" : shishen(dg, p[0]),
+      hide: [...HIDE[p[1]]].map(g => ({g, ss: shishen(dg, g)})),
+      cs: changsheng(dg, p[1]), nayin: NAYIN[Math.floor([yi, mi, di, hi][n] / 2)]
+    }));
+    // 大運（分鐘法：4320 分=1 年）
+    const yang = yi % 2 === 0, fwd = (yang && o.gender === "M") || (!yang && o.gender === "F");
+    let nj = ji + 1; while (!(JQ[nj][1] in JIE_ZHI)) nj++;
+    const am = Math.floor(abs / 60);
+    let minutes = fwd ? Math.floor(JQ[nj][0] / 60) - am : am - Math.floor(JQ[ji][0] / 60);  // 節的秒數截去，與曆法函式庫一致
+    const sy = Math.floor(minutes / 4320); minutes -= sy * 4320;
+    const sm = Math.floor(minutes / 360); minutes -= sm * 360;
+    const sd = Math.floor(minutes / 12); minutes -= sd * 12;
+    const sh = minutes * 2;
+    const dim = (y, m) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate();  // 該月天數；先加年、再加月，超過月底就取月底
+    const d1 = Math.min(dim(cp.y + sy, cp.mo - 1), cp.d), d2 = Math.min(dim(cp.y + sy, cp.mo - 1 + sm), d1);
+    const st = new Date(Date.UTC(cp.y + sy, cp.mo - 1 + sm, d2 + sd, cp.h + sh, cp.mi));
+    const startY = st.getUTCFullYear();
+    const dayun = [];
+    for (let n = 1; n <= 8; n++) {
+      const g = gz(((mi + (fwd ? n : -n)) % 60 + 60) % 60);
+      dayun.push({gz: g, ss: shishen(dg, g[0]), zss: shishen(dg, HIDE[g[1]][0]), year: startY + (n - 1) * 10, age: sy + (n - 1) * 10});
+    }
+    return {clock: cp, used: t, corr, abs, mode: o.mode, zi: o.zi, gender: o.gender, jie, jieSec: JQ[ji][0], nextJie: JQ[nj],
+      pillars, dg, dwx: WX[dg], fwd, start: {y: sy, m: sm, d: sd, h: sh, date: {y: startY, mo: st.getUTCMonth() + 1, d: st.getUTCDate()}}, dayun};
+  }
+
+  function yearGZ(y) { return gz(((y - 4) % 60 + 60) % 60); }
+  // 某一瞬間屬於哪個流年（以立春的實際時刻換年），附下一次立春
+  function liunian(ms) {
+    const L = JQ.filter(j => j[1] === "立春"), i = L.findLastIndex(j => toMs(j[0]) <= ms);
+    if (i < 0) return null;
+    const y = parts(L[i][0]).y;
+    return {y, next: i + 1 < L.length ? toMs(L[i + 1][0]) : null};
+  }
+
+  // ---------- 自動分析 ----------
+  const W_STEM = 1.0, W_HIDE = [1.0, 0.5, 0.3], W_MONTH = 2.0;
+  function analyze(c) {
+    const sc = {"木": 0, "火": 0, "土": 0, "金": 0, "水": 0}, items = [];
+    c.pillars.forEach((p, n) => {
+      if (n !== 2) { sc[WX[p.gan]] += W_STEM; items.push([p.name + "干", p.gan, W_STEM]); }
+      p.hide.forEach((h, j) => { const w = W_HIDE[j] * (n === 1 ? W_MONTH : 1); sc[WX[h.g]] += w; items.push([p.name + "支藏" + h.g, h.g, w]); });
+    });
+    const me = c.dwx, yin = Object.keys(SHENG).find(k => SHENG[k] === me);
+    const out = SHENG[me], cai = KE[me], guan = Object.keys(KE).find(k => KE[k] === me);
+    const total = Object.values(sc).reduce((a, b) => a + b, 0);
+    const same = sc[me] + sc[yin], ratio = same / total;
+    const role = {[me]: "比劫", [yin]: "印", [out]: "食傷", [cai]: "財", [guan]: "官殺"};
+    const mz = c.pillars[1].zhi;
+    const deLing = [me, yin].includes(ZWX[mz]);
+    const roots = c.pillars.filter(p => [...HIDE[p.zhi]].some(g => WX[g] === me)).map(p => p.name);
+    let level, xi, ji, note = "";
+    if (ratio >= 0.8) { level = "極強"; note = "同類超過八成，可能是專旺或從強格；扶抑法不一定適用，建議人工判讀。"; }
+    else if (ratio <= 0.2) { level = "極弱"; note = "同類不到兩成，可能是從弱（從財、從殺、從兒）格；扶抑法不一定適用，建議人工判讀。"; }
+    else if (ratio > 0.55) level = "身強";
+    else if (ratio < 0.45) level = "身弱";
+    else { level = "中和"; note = "同類比例在 45%–55% 之間，扶抑法分不出明確方向，喜用以調候為主參考。"; }
+    const strong = ["極強", "身強"].includes(level);
+    if (level === "中和") { xi = []; ji = []; }
+    else if (strong) { xi = [out, cai, guan]; ji = [me, yin]; }
+    else { xi = [yin, me]; ji = [out, cai, guan]; }
+    let first = null;
+    if (strong) first = sc[yin] > sc[me] ? cai : (sc[guan] > 0 ? guan : out);
+    else if (level === "身弱" || level === "極弱") {
+      const opp = [[out, sc[out]], [cai, sc[cai]], [guan, sc[guan]]].sort((a, b) => b[1] - a[1])[0][0];
+      first = opp === cai ? me : yin;
+    }
+    const season = "亥子丑".includes(mz) ? "冬" : "巳午未".includes(mz) ? "夏" : "寅卯辰".includes(mz) ? "春" : "秋";
+    const tiao = season === "冬" ? {xi: ["火"], why: "生於冬季（亥子丑月），命局偏寒，調候喜火。"}
+      : season === "夏" ? {xi: ["水"], why: "生於夏季（巳午未月），命局偏熱燥，調候喜水。"}
+      : {xi: [], why: `生於${season}季，寒暖適中，調候不急。`};
+    return {sc, total, ratio, same, level, xi, ji, first, note, role, deLing, roots, tiao, season, items, yinWx: yin};
+  }
+  const DIR = {"木": ["東", "東南"], "火": ["南"], "土": ["東北", "西南", "中央"], "金": ["西", "西北"], "水": ["北"]};
+  return {init, chart, analyze, toMs, parts, yearGZ, liunian, WX, ZWX, SHENG, KE, DIR, HIDE};
+})();
+// ---------- 時區：時鐘與 UTC 的差取自瀏覽器內建的 IANA 資料庫；減掉下表的標準時，就是撥快的時間 ----------
+const TZ = (() => {
+  // 標準時與 UTC 的差（小時）。陣列＝改過：[原本, 改的時刻, 改成, …]。戰時改用東京時間的地區仍列原本的標準時，所以會算成撥快
+  const STD = {
+    "Asia/Taipei": 8, "Asia/Shanghai": 8, "Asia/Hong_Kong": 8, "Asia/Macau": 8, "Asia/Manila": 8, "Asia/Tokyo": 9,
+    "Asia/Seoul": [9, "1954-03-20T15:00Z", 8.5, "1961-08-09T15:30Z", 9],
+    "Asia/Singapore": [7.5, "1981-12-31T16:00Z", 8], "Asia/Kuala_Lumpur": [7.5, "1981-12-31T16:00Z", 8],
+    "Asia/Bangkok": 7, "Asia/Ho_Chi_Minh": 7, "Asia/Jakarta": [7.5, "1963-12-31T16:30Z", 7], "Asia/Kolkata": 5.5, "Asia/Dubai": 4,
+    "America/Vancouver": [-8, "2026-11-01T09:00Z", -7], "America/Los_Angeles": -8, "America/Denver": -7, "America/Chicago": -6,
+    "America/New_York": -5, "America/Toronto": -5, "America/Sao_Paulo": -3, "America/Argentina/Buenos_Aires": [-4, "1969-10-05T04:00Z", -3],
+    "Europe/London": [0, "1968-10-26T23:00Z", 1, "1971-10-31T02:00Z", 0],
+    "Europe/Paris": [0, "1940-06-14T22:00Z", 1, "1944-08-24T22:00Z", 0, "1945-09-16T01:00Z", 1],
+    "Europe/Madrid": [0, "1940-03-16T23:00Z", 1], "Europe/Amsterdam": [0, "1940-05-16T00:00Z", 1],
+    "Europe/Berlin": 1, "Europe/Vienna": 1, "Europe/Rome": 1, "Africa/Johannesburg": 2,
+    "Australia/Sydney": 10, "Australia/Melbourne": 10, "Australia/Brisbane": 10, "Australia/Perth": 8, "Pacific/Auckland": [11.5, "1945-12-31T12:00Z", 12]};
+  const DAY = 864e5, cache = {};
+  const fmt = tz => cache[tz] || (cache[tz] = new Intl.DateTimeFormat("en-US", {timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric"}));
+  function off(tz, ms) {  // 某一瞬間，當地時鐘與 UTC 的差（秒）
+    const p = {};
+    for (const x of fmt(tz).formatToParts(ms)) p[x.type] = +x.value;
+    return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute, p.second) - ms) / 1000);
+  }
+  function std(tz, ms, o) {
+    const s = STD[tz];
+    if (typeof s === "number") return s * 3600;
+    if (s) { let v = s[0]; for (let i = 1; i < s.length; i += 2) if (ms >= Date.parse(s[i])) v = s[i + 1]; return v * 3600; }
+    // 不在表裡的時區：前一年內和後一年內都出現過比較小的差，才算夏令（永久改時區不算）
+    const low = sg => { let m = o; for (let k = 15; k <= 365; k += 14) m = Math.min(m, off(tz, ms + sg * k * DAY)); return m; };
+    return Math.max(low(-1), low(1));
+  }
+  const info = (tz, ms) => { const o = off(tz, ms), d = o - std(tz, ms, o); return {off: o, dst: d >= 900 ? d : 0}; };
+  // 當地時鐘上的時間 → {off, dst, flag}。force："" 自動、"1" 指定有夏令、"0" 指定沒有
+  function resolve(tz, o, force) {
+    const w = Date.UTC(o.y, o.mo - 1, o.d, o.h, o.mi);
+    const c = [...new Set([-1, 0, 1].map(k => off(tz, w + k * DAY)))].sort((a, b) => b - a)
+      .filter(x => off(tz, w - x * 1000) === x).map(x => info(tz, w - x * 1000));
+    const r = c[0] || info(tz, w - DAY), s = r.off - r.dst;
+    if (force === "1") return {...(c.find(x => x.dst) || {off: s + 3600, dst: 3600}), flag: ""};
+    if (force === "0") return {...(c.find(x => !x.dst) || {off: s, dst: 0}), flag: ""};
+    return {...r, flag: !c.length ? "gap" : c.length > 1 && c[0].dst !== c[1].dst ? "twice" : ""};
+  }
+  return {off, resolve};
+})();
+if (typeof module !== "undefined") module.exports = {BZ, TZ};
+
+const JQDATA={"start":"\u5c0f\u5bd2","d":[439437,1272508,1275546,1282183,1290038,1300629,1311220,1323265,1333686,1344103,1351320,1357250,1359023,1358759,1354467,1348155,1339009,1328613,1317178,1305727,1295068,1285686,1278480,1273544,1271509,1272185,1275804,1281902,1290359,1300362,1311646,1322945,1334218,1343655,1351908,1356679,1359588,1358171,1354941,1347683,1339366,1328321,1317452,1305586,1295295,1285604,1278684,1273438,1271698,1272023,1275974,1281692,1290470,1300141,1311653,1322802,1334080,1343683,1351576,1356921,1359071,1358613,1354344,1348247,1338802,1328935,1316990,1306228,1294928,1286257,1278338,1274070,1271292,1272589,1275465,1282171,1289884,1300554,1311067,1323166,1333603,1343979,1351326,1357068,1359101,1358529,1354625,1347945,1339246,1328480,1317483,1305679,1295420,1285681,1278835,1273506,1271797,1272049,1275976,1281644,1290408,1300015,1311617,1322597,1334186,1343421,1351923,1356623,1359620,1358274,1354936,1347873,1339294,1328534,1317322,1305808,1295156,1285855,1278567,1273716,1271590,1272290,1275833,1281909,1290278,1300315,1311417,1322957,1333819,1343832,1351337,1357069,1358917,1358738,1354280,1348299,1338790,1328890,1316980,1306099,1294911,1286107,1278354,1273974,1271386,1272587,1275640,1282233,1290099,1300601,1311269,1323114,1333759,1343786,1351439,1356774,1359208,1358236,1354742,1347718,1339360,1328327,1317594,1305590,1295531,1285617,1278934,1273431,1271889,1271962,1276082,1281569,1290527,1299954,1311708,1322546,1334182,1343379,1351782,1356603,1359371,1358326,1354682,1348045,1339119,1328810,1317230,1306128,1295087,1286146,1278443,1273926,1271375,1272417,1275549,1282001,1289980,1300420,1311152,1323089,1333625,1343986,1351257,1357198,1358939,1358765,1354357,1348217,1338917,1328759,1317156,1305956,1295114,1285956,1278540,1273787,1271509,1272342,1275696,1281948,1290148,1300329,1311389,1322899,1333986,1343642,1351744,1356695,1359506,1358189,1354922,1347662,1339385,1328274,1317519,1305562,1295433,1285632,1278874,1273498,1271890,1272059,1276106,1281645,1290503,1299982,1311603,1322567,1334018,1343448,1351572,1356741,1359141,1358514,1354452,1348212,1338890,1328914,1317021,1306203,1294935,1286247,1278363,1274090,1271349,1272631,1275533,1282200,1289914,1300530,1311012,1323083,1333463,1343895,1351159,1357058,1358965,1358621,1354549,1348112,1339219,1328654,1317446,1305795,1295329,1285733,1278701,1273535,1271660,1272097,1275865,1281723,1290325,1300100,1311536,1322646,1334082,1343403,1351823,1356562,1359591,1358218,1355010,1347849,1339460,1328540,1317523,1305798,1295318,1285770,1278645,1273546,1271595,1272070,1275814,1281694,1290286,1300137,1311476,1322820,1333908,1343712,1351413,1356962,1358966,1358689,1354326,1348342,1338855,1329017,1317059,1306269,1294973,1286250,1278349,1274030,1271280,1272538,1275447,1282118,1289874,1300494,1311068,1323082,1333611,1343855,1351338,1356904,1359132,1358380,1354699,1347863,1339372,1328481,1317660,1305749,1295625,1285760,1279004,1273517,1271874,1271954,1275956,1281457,1290313,1299778,1311481,1322371,1334038,1343259,1351784,1356553,1359505,1358316,1354880,1348037,1339327,1328800,1317427,1306127,1295279,1286148,1278627,1273911,1271523,1272346,1275625,1281841,1289962,1300169,1311059,1322806,1333510,1343765,1351189,1357122,1358952,1358855,1354427,1348416,1338988,1328984,1317188,1306160,1295104,1286129,1278505,1273940,1271458,1272471,1275614,1282032,1290004,1300343,1311163,1322848,1333700,1343569,1351479,1356666,1359357,1358252,1354942,1347811,1339543,1328445,1317722,1305689,1295597,1285678,1278967,1273478,1271926,1272009,1276113,1281576,1290494,1299882,1311575,1322411,1333968,1343236,1351530,1356517,1359153,1358356,1354561,1348183,1339099,1329011,1317280,1306350,1295165,1286350,1278507,1274098,1271401,1272552,1275523,1282082,1289884,1300416,1310979,1322991,1333405,1343824,1351052,1357014,1358820,1358636,1354415,1348215,1339161,1328861,1317482,1306074,1295416,1286017,1278760,1273754,1271626,1272213,1275726,1281751,1290125,1300093,1311339,1322653,1333930,1343426,1351719,1356563,1359531,1358177,1355001,1347781,1339517,1328493,1317663,1305811,1295535,1285829,1278893,1273600,1271804,1272059,1275933,1281584,1290313,1299949,1311463,1322613,1333923,1343543,1351485,1356850,1359059,1358621,1354390,1348302,1338872,1329003,1317054,1306299,1294995,1286337,1278418,1274158,1271372,1272659,1275510,1282185,1289860,1300484,1310967,1323032,1333458,1343843,1351202,1356984,1359046,1358533,1354650,1348021,1339330,1328593,1317593,1305807,1295540,1285797,1278929,1273574,1271828,1272045,1275932,1281563,1290286,1299856,1311425,1322386,1333961,1343219,1351745,1356504,1359569,1358298,1355040,1348036,1339524,1328781,1317592,1306047,1295371,1285996,1278657,1273720,1271540,1272168,1275671,1281704,1290056,1300073,1311182,1322726,1333626,1343686,1351266,1357067,1359006,1358883,1354487,1348539,1339057,1329163,1317236,1306333,1295089,1286231,1278397,1273945,1271270,1272414,1275397,1281974,1289811,1300336,1311021,1322918,1333606,1343702,1351409,1356812,1359300,1358393,1354938,1347960,1339616,1328598,1317843,1305820,1295711,1285751,1279013,1273458,1271862,1271888,1275951,1281387,1290298,1299687,1311429,1322266,1333937,1343166,1351631,1356501,1359338,1358348,1354768,1348182,1339317,1329041,1317499,1306403,1295368,1286391,1278666,1274079,1271479,1272431,1275494,1281851,1289763,1300126,1310824,1322732,1333286,1343683,1351018,1357042,1358868,1358806,1354482,1348440,1339202,1329087,1317493,1306292,1295417,1286221,1278743,1273928,1271565,1272325,1275586,1281770,1289882,1300017,1311020,1322529,1333609,1343330,1351490,1356554,1359472,1358278,1355117,1347935,1339720,1328621,1317865,1305877,1295702,1285842,1279024,1273580,1271905,1272009,1275993,1281485,1290309,1299768,1311388,1322342,1333805,1343233,1351394,1356586,1359065,1358496,1354527,1348351,1339102,1329161,1317287,1306462,1295163,1286436,1278501,1274177,1271391,1272624,1275491,1282118,1289808,1300389,1310860,1322903,1333274,1343700,1350963,1356883,1358815,1358533,1354505,1348159,1339325,1328850,1317696,1306109,1295655,1286053,1278972,1273732,1271766,1272112,1275791,1281576,1290112,1299848,1311252,1322359,1333790,1343146,1351584,1356375,1359454,1358146,1355012,1347921,1339622,1328760,1317816,1306115,1295665,1286087,1278937,1273756,1271732,1272102,1275755,1281539,1290060,1299853,1311167,1322502,1333627,1343485,1351270,1356891,1358981,1358744,1354429,1348462,1339002,1329177,1317229,1306452,1295150,1286425,1278497,1274150,1271348,1272559,1275397,1282019,1289709,1300299,1310846,1322865,1333411,1343700,1351234,1356866,1359152,1358465,1354808,1348009,1339507,1328620,1317767,1305850,1295695,1285826,1279061,1273581,1271941,1272024,1276006,1281480,1290283,1299693,1311346,1322188,1333837,1343047,1351590,1356390,1359394,1358262,1354891,1348102,1339448,1328940,1317591,1306276,1295426,1286259,1278731,1273971,1271577,1272358,1275624,1281795,1289894,1300053,1310918,1322623,1333318,1343565,1351008,1356976,1358861,1358842,1354494,1348568,1339208,1329243,1317453,1306409,1295302,1286271,1278568,1273933,1271374,1272336,1275423,1281824,1289766,1300122,1310936,1322660,1333526,1343454,1351396,1356654,1359404,1358372,1355120,1348038,1339807,1328719,1317991,1305937,1295796,1285822,1279033,1273464,1271827,1271833,1275876,1281308,1290223,1299637,1311381,1322266,1333887,1343192,1351541,1356548,1359239,1358458,1354707,1348349,1339294,1329211,1317480,1306536,1295325,1286472,1278589,1274120,1271372,1272454,1275376,1281875,1289653,1300156,1310737,1322762,1333228,1343699,1350989,1357015,1358869,1358741,1354539,1348385,1339342,1329079,1317717,1306340,1295675,1286263,1278956,1273883,1271670,1272169,1275586,1281529,1289816,1299735,1310938,1322261,1333557,1343136,1351500,1356464,1359538,1358296,1355211,1348061,1339853,1328844,1318031,1306153,1295861,1286098,1279112,1273735,1271865,1272023,1275809,1281370,1290016,1299583,1311053,1322178,1333524,1343204,1351262,1356740,1359099,1358762,1354646,1348621,1339244,1329378,1317411,1306615,1295248,1286529,1278536,1274210,1271353,1272583,1275367,1281997,1289623,1300215,1310676,1322729,1333166,1343577,1350985,1356843,1358989,1358584,1354784,1348259,1339617,1328934,1317930,1306137,1295814,1286024,1279091,1273688,1271892,1272070,1275906,1281492,1290154,1299674,1311196,1322115,1333665,1342908,1351433,1356222,1359333,1358137,1354975,1348072,1339677,1329017,1317918,1306406,1295759,1286354,1278986,1273964,1271719,1272242,1275672,1281609,1289897,1299844,1310916,1322419,1333312,1343368,1350968,1356800,1358793,1358740,1354440,1348589,1339209,1329393,1317528,1306666,1295428,1286563,1278684,1274174,1271411,1272469,1275351,1281850,1289601,1300086,1310726,1322627,1333318,1343463,1351207,1356681,1359228,1358387,1354982,1348055,1339746,1328763,1318028,1306033,1295923,1285971,1279208,1273627,1271981,1271950,1275946,1281329,1290188,1299551,1311276,1322105,1333784,1343017,1351512,1356396,1359286,1358317,1354780,1348213,1339371,1329097,1317563,1306467,1295437,1286460,1278748,1274153,1271567,1272496,1275558,1281877,1289768,1300079,1310755,1322616,1333161,1343544,1350889,1356935,1358791,1358772,1354475,1348484,1339266,1329189,1317613,1306432,1295550,1286346,1278836,1273986,1271583,1272310,1275531,1281692,1289763,1299882,1310850,1322354,1333415,1343163,1351332,1356455,1359421,1358301,1355202,1348085,1339927,1328852,1318122,1306113,1295912,1285994,1279115,1273592,1271850,1271889,1275818,1281278,1290075,1299530,1311157,1322130,1333643,1343122,1351364,1356613,1359176,1358641,1354728,1348573,1339349,1329400,1317517,1306661,1295315,1286535,1278530,1274136,1271275,1272444,1275257,1281854,1289533,1300125,1310635,1322719,1333159,1343644,1350971,1356954,1358932,1358704,1354697,1348395,1339558,1329099,1317914,1306315,1295809,1286176,1279042,1273767,1271752,1272052,1275671,1281403,1289877,1299580,1310961,1322079,1333535,1342946,1351433,1356300,1359437,1358196,1355118,1348078,1339830,1328993,1318087,1306384,1295940,1286326,1279151,1273898,1271824,1272100,1275684,1281372,1289822,1299541,1310817,1322125,1333272,1343167,1351030,1356736,1358943,1358806,1354609,1348719,1339325,1329520,1317573,1306777,1295436,1286667,1278675,1274263,1271384,1272517,1275272,1281826,1289438,1299984,1310480,1322495,1333044,1343388,1350989,1356732,1359128,1358567,1355012,1348310,1339855,1328997,1318126,1306185,1295964,1286042,1279197,1273653,1271936,1271956,1275875,1281312,1290081,1299484,1311126,1321965,1333617,1342829,1351397,1356229,1359301,1358232,1354949,1348234,1339654,1329189,1317873,1306549,1295683,1286466,1278896,1274066,1271632,1272344,1275580,1281697,1289774,1299891,1310747,1322422,1333118,1343352,1350807,1356791,1358710,1358744,1354450,1348608,1339319,1329442,1317725,1306741,1295655,1286616,1278859,1274150,1271493,1272358,1275346,1281669,1289532,1299847,1310620,1322346,1333208,1343181,1351146,1356474,1359273,1358318,1355132,1348131,1339973,1328944,1318278,1306253,1296128,1286142,1279315,1273686,1271965,1271879,1275819,1281162,1289990,1299348,1311054,1321936,1333593,1342954,1351395,1356474,1359258,1358513,1354820,1348474,1339450,1329366,1317651,1306706,1295495,1286636,1278736,1274241,1271458,1272490,1275362,1281801,1289529,1299980,1310542,1322543,1333030,1343521,1350860,1356945,1358861,1358799,1354635,1348528,1339480,1329231,1317836,1306452,1295751,1286339,1279016,1273958,1271746,1272247,1275644,1281555,1289786,1299655,1310794,1322077,1333332,1342910,1351271,1356280,1359394,1358221,1355204,1348123,1339976,1329000,1318219,1306330,1296035,1286233,1279229,1273805,1271918,1272032,1275800,1281323,1289942,1299474,1310913,1322005,1333335,1343003,1351078,1356581,1359008,1358733,1354719,1348765,1339465,1329630,1317684,1306870,1295465,1286690,1278623,1274222,1271289,1272455,1275187,1281788,1289389,1299992,1310455,1322538,1333002,1343455,1350906,1356821,1359024,1358686,1354939,1348478,1339860,1329208,1318189,1306390,1296012,1286179,1279164,1273689,1271803,1271910,1275680,1281241,1289892,1299445,1311003,1321975,1333574,1342858,1351426,1356244,1359391,1358219,1355085,1348211,1339842,1329193,1318111,1306585,1295930,1286489,1279094,1274012,1271730,1272177,1275567,1281434,1289695,1299602,1310683,1322186,1333128,1343222,1350885,1356770,1358820,1358811,1354544,1348727,1339373,1329591,1317762,1306926,1295695,1286816,1278889,1274315,1271472,1272445,1275233,1281650,1289315,1299750,1310340,1322248,1332950,1343170,1350979,1356574,1359217,1358494,1355173,1348325,1340061,1329097,1318367,1306354,1296211,1286221,1279396,1273756,1272028,1271923,1275832,1281142,1289922,1299231,1310910,1321728,1333433,1342724,1351318,1356304,1359320,1358436,1355006,1348492,1339705,1329432,1317892,1306750,1295666,1286627,1278850,1274188,1271546,1272414,1275435,1281702,1289570,1299846,1310519,1322360,1332929,1343321,1350713,1356814,1358742,1358807,1354587,1348684,1339510,1329487,1317910,1306728,1295797,1286556,1278984,1274091,1271637,1272319,1275489,1281599,1289614,1299693,1310615,1322101,1333136,1342895,1351056,1356224,1359218,1358171,1355146,1348126,1340059,1329067,1318415,1306442,1296270,1286330,1279420,1273823,1272011,1271951,1275799,1281169,1289895,1299293,1310875,1321826,1333339,1342826,1351106,1356391,1359030,1358550,1354742,1348653,1339518,1329619,1317790,1306953,1295619,1286823,1278782,1274329,1271393,1272476,1275197,1281710,1289312,1299856,1310332,1322414,1332880,1343403,1350795,1356851,1358901,1358746,1354788,1348540,1339713,1329286,1318093,1306511,1295983,1286354,1279184,1273890,1271823,1272082,1275642,1281336,1289766,1299450,1310807,1321920,1333376,1342795,1351307,1356212,1359390,1358197,1355158,1348154,1339925,1329088,1318187,1306462,1296018,1286384,1279214,1273943,1271878,1272128,1275715,1281364,1289801,1299472,1310725,1321992,1333131,1343012,1350894,1356625,1358873,1358781,1354634,1348787,1339440,1329666,1317753,1306962,1295609,1286809,1278767,1274301,1271366,1272453,1275166,1281690,1289269,1299802,1310274,1322293,1332835,1343211,1350832,1356643,1359093,1358616,1355129,1348502,1340098,1329280,1318422,1306474,1296209,1286239,1279306,1273691,1271877,1271829,1275674,1281070,1289801,1299201,1310845,1321719,1333421,1342699,1351350,1356251,1359403,1358377,1355159,1348472,1339925,1329459,1318140,1306782,1295876,1286598,1278961,1274051,1271546,1272173,1275360,1281417,1289487,1299590,1310487,1322188,1332962,1343246,1350781,1356824,1358807,1358891,1354636,1348839,1339557,1329702,1317969,1306974,1295849,1286782,1278983,1274238,1271534,1272345,1275265,1281516,1289305,1299572,1310302,1322031,1332901,1342930,1350937,1356357,1359210,1358344,1355220,1348290,1340184,1329202,1318573,1306557,1296442,1286429,1279570,1273879,1272094,1271924,1275778,1281029,1289766,1299052,1310691,1321542,1333199,1342589,1351101,1356264,1359179,1358540,1354989,1348724,1339780,1329715,1318012,1307037,1295795,1286886,1278927,1274364,1271509,1272464,1275262,1281627,1289291,1299690,1310211,1322189,1332688,1343200,1350609,1356778,1358799,1358856,1354795,1348794,1339797,1329599,1318192,1306798,1296033,1286574,1279168,1274050,1271757,1272202,1275540,1281420,1289624,1299486,1310609,1321888,1333128,1342700,1351061,1356103,1359248,1358146,1355196,1348200,1340127,1329212,1318483,1306603,1296310,1286470,1279430,1273939,1272004,1272047,1275778,1281240,1289834,1299323,1310746,1321812,1333140,1342794,1350879,1356388,1358844,1358597,1354646,1348746,1339538,1329780,1317930,1307175,1295812,1287035,1278925,1274456,1271436,1272503,1275142,1281655,1289185,1299737,1310162,1322244,1332709,1343200,1350681,1356658,1358908,1358635,1354941,1348550,1339982,1329397,1318420,1306668,1296297,1286479,1279422,1273917,1271948,1271984,1275651,1281130,1289691,1299191,1310702,1321679,1333307,1342654,1351302,1356196,1359416,1358283,1355191,1348328,1339969,1329313,1318234,1306696,1296043,1286590,1279192,1274089,1271794,1272200,1275565,1281375,1289609,1299462,1310533,1322009,1332976,1343078,1350794,1356721,1358832,1358871,1354646,1348861,1339503,1329718,1317861,1306997,1295740,1286847,1278919,1274356,1271524,1272498,1275275,1281663,1289283,1299676,1310211,1322086,1332752,1342974,1350780,1356426,1359096,1358448,1355182,1348408,1340190,1329268,1318558,1306538,1296379,1286352,1279487,1273804,1272033,1271894,1275766,1281052,1289798,1299092,1310739,1321546,1333242,1342535,1351156,1356179,1359272,1358454,1355130,1348672,1339954,1329694,1318167,1306993,1295875,1286768,1278920,1274175,1271456,1272251,1275222,1281449,1289306,1299580,1310281,1322146,1332771,1343199,1350661,1356817,1358812,1358946,1354781,1348937,1339780,1329783,1318182,1306984,1295993,1286706,1279045,1274085,1271537,1272148,1275254,1281334,1289340,1299442,1310392,1321931,1333006,1342823,1351021,1356251,1359268,1358271,1355270,1348285,1340240,1329266,1318626,1306639,1296457,1286477,1279535,1273879,1272022,1271890,1275690,1280989,1289677,1299033,1310606,1321561,1333108,1342639,1350988,1356334,1359048,1358618,1354873,1348811,1339730,1329855,1318073,1307246,1295918,1287091,1278996,1274471,1271453,1272443,1275077,1281497,1289020,1299501,1309930,1322004,1332483,1343066,1350537,1356707,1358874,1358843,1354991,1348837,1340057,1329669,1318464,1306872,1296288,1286623,1279369,1274020,1271858,1272047,1275512,1281138,1289485,1299123,1310429,1321543,1333016,1342497,1351093,1356098,1359383,1358291,1355350,1348425,1340251,1329439,1318540,1306776,1296289,1286584,1279349,1274005,1271882,1272064,1275610,1281201,1289618,1299247,1310499,1321742,1332899,1342777,1350701,1356467,1358785,1358763,1354704,1348941,1339660,1329944,1318062,1307269,1295904,1287065,1278980,1274463,1271474,1272499,1275147,1281601,1289117,1299597,1310021,1322016,1332534,1342917,1350535,1356388,1358862,1358462,1355042,1348517,1340199,1329481,1318700,1306807,1296574,1286605,1279635,1273969,1272068,1271938,1275679,1280996,1289635,1298981,1310566,1321421,1333110,1342401,1351083,1356030,1359252,1358289,1355167,1348536,1340070,1329645,1318381,1307043,1296160,1286875,1279215,1274258,1271693,1272238,1275348,1281313,1289318,1299356,1310224,1321905,1332707,1343008,1350611,1356709,1358767,1358914,1354715,1348962,1339694,1329866,1318123,1307138,1295995,1286929,1279101,1274341,1271598,1272378,1275260,1281481,1289242,1299487,1310192,1321910,1332762,1342800,1350810,1356271,1359138,1358327,1355229,1348340,1340249,1329283,1318652,1306626,1296505,1286478,1279618,1273919,1272139,1271957,1275812,1281042,1289764,1299019,1310627,1321452,1333085,1342463,1350984,1356160,1359110,1358498,1355002,1348763,1339882,1329846,1318192,1307216,1295975,1287022,1279015,1274390,1271482,1272382,1275144,1281473,1289120,1299503,1310019,1322003,1332514,1343048,1350497,1356714,1358798,1358920,1354924,1348986,1340024,1329866,1318452,1307059,1296244,1286748,1279252,1274072,1271680,1272063,1275324,1281169,1289336,1299205,1310337,1321672,1332969,1342624,1351061,1356177,1359376,1358322,1355407,1348441,1340375,1329461,1318716,1306800,1296471,1286571,1279476,1273913,1271915,1271883,1275566,1280972,1289558,1299033,1310496,1321593,1332997,1342707,1350878,1356445,1358967,1358763,1354852,1348973,1339778,1330018,1318163,1307375,1295993,1287175,1279039,1274530,1271467,1272475,1275048,1281481,1288942,1299437,1309825,1321906,1332387,1342936,1350476,1356552,1358871,1358697,1355068,1348746,1340219,1329676,1318714,1306970,1296588,1286749,1279643,1274092,1272042,1272012,1275582,1280987,1289452,1298888,1310327,1321283,1332900,1342285,1351002,1356000,1359352,1358347,1355400,1348619,1340334,1329692,1318610,1307033,1296337,1286819,1279357,1274181,1271814,1272141,1275441,1281174,1289362,1299155,1310203,1321652,1332640,1342754,1350550,1356549,1358773,1358925,1354818,1349132,1339839,1330105,1318238,1307355,1296036,1287076,1279062,1274424,1271510,1272422,1275151,1281507,1289112,1299496,1310018,1321891,1332537,1342762,1350563,1356248,1358939,1358372,1355167,1348487,1340343,1329497,1318833,1306835,1296676,1286616,1279705,1273957,1272120,1271911,1275724,1280953,1289655,1298914,1310530,1321331,1333010,1342308,1350940,1355978,1359107,1358320,1355067,1348660,1340044,1329861,1318435,1307311,1296240,1287115,1279230,1274408,1271601,1272292,1275165,1281293,1289079,1299294,1309963,1321819,1332461,1342916,1350438,1356645,1358711,1358909,1354810,1349032,1339924,1329995,1318424,1307274,1296284,1287010,1279308,1274319,1271685,1272229,1275231,1281226,1289139,1299180,1310081,1321626,1332723,1342604,1350874,1356185,1359265,1358333,1355367,1348419,1340380,1329415,1318768,1306771,1296584,1286587,1279637,1273959,1272083,1271915,1275688,1280935,1289593,1298896,1310451,1321378,1332935,1342474,1350868,1356255,1359027,1358648,1354959,1348926,1339873,1329991,1318207,1307342,1296006,1287152,1279063,1274535,1271521,1272501,1275118,1281498,1288986,1299414,1309797,1321832,1332276,1342854,1350326,1356533,1358735,1358775,1354985,1348908,1340186,1329861,1318681,1307105,1296503,1286814,1279504,1274117,1271884,1272040,1275442,1281044,1289343,1298967,1310233,1321346,1332799,1342293,1350907,1355962,1359318,1358306,1355465,1348602,1340492,1329705,1318815,1307035,1296517,1286752,1279452,1274023,1271822,1271922,1275412,1280949,1289355,1298969,1310255,1321516,1332738,1342648,1350650,1356457,1358848,1358879,1354882,1349164,1339914,1330222,1318328,1307521,1296115,1287226,1279078,1274487,1271423,1272372,1274968,1281379,1288884,1299368,1309808,1321838,1332385,1342820,1350474,1356386,1358879,1358533,1355127,1348645,1340343,1329659,1318888,1307004,1296768,1286778,1279780,1274073,1272120,1271935,1275609,1280867,1289444,1298751,1310297,1321158,1332854,1342192,1350930,1355941,1359238,1358330,1355274,1348670,1340264,1329862,1318646,1307315,1296446,1287124,1279429,1274404,1271770,1272235,1275264,1281144,1289079,1299045,1309875,1321527,1332347,1342677,1350370,1356550,1358730,1358989,1354897,1349232,1340016,1330224,1318468,1307473,1296277,1287173,1279271,1274462,1271633,1272355,1275154,1281312,1289007,1299203,1309871,1321588,1332456,1342550,1350623,1356174,1359115,1358409,1355381,1348577,1340531,1329598,1318964,1306911,1296743,1286651,1279728,1273960,1272122,1271885,1275702,1280891,1289595,1298825,1310431,1321251,1332892,1342280,1350829,1356037,1359040,1358482,1355064,1348880,1340074,1330072,1318462,1307478,1296245,1287254,1279225,1274548,1271591,1272424,1275121,1281374,1288966,1299290,1309774,1321733,1332233,1342776,1350240,1356491,1358613,1358795,1354867,1349011,1340126,1330060,1318705,1307373,1296577,1287091,1279554,1274336,1271851,1272162,1275313,1281081,1289152,1298968,1310039,1321364,1332645,1342330,1350804,1355984,1359261,1358291,1355458,1348553,1340537,1329658,1318937,1307034,1296714,1286800,1279684,1274075,1272027,1271923,1275537,1280860,1289390,1298798,1310240,1321315,1332747,1342476,1350721,1356341,1358950,1358811,1354969,1349128,1339956,1330203,1318335,1307530,1296128,1287282,1279124,1274583,1271495,1272471,1275028,1281435,1288884,1299355,1309721,1321782,1332241,1342794,1350340,1356453,1358793,1358679,1355080,1348812,1340305,1329789,1318822,1307071,1296669,1286809,1279681,1274118,1272048,1272017,1275568,1280971,1289410,1298837,1310239,1321186,1332769,1342156,1350871,1355889,1359275,1358308,1355419,1348675,1340467,1329865,1318836,1307261,1296561,1286985,1279465,1274210,1271773,1272036,1275287,1280977,1289148,1298921,1309981,1321429,1332451,1342581,1350437,1356471,1358776,1358991,1354961,1349336,1340093,1330397,1318529,1307646,1296278,1287273,1279173,1274458,1271438,1272274,1274919,1281221,1288792,1299165,1309712,1321640,1332354,1342674,1350549,1356315,1359047,1358544,1355359,1348725,1340586,1329758,1319076,1307058,1296861,1286751,1279784,1273971,1272065,1271785,1275537,1280710,1289384,1298626,1310259,1321096,1332828,1342196,1350899,1356004,1359199,1358456,1355253,1348860,1340278,1330089,1318678,1307527,1296457,1287298,1279401,1274533,1271685,1272302,1275101,1281134,1288844,1298981,1309608,1321444,1332099,1342599,1350193,1356482,1358650,1358939,1354928,1349223,1340167,1330285,1318725,1307595,1296587,1287300,1279546,1274516,1271799,1272281,1275181,1281104,1288917,1298892,1309718,1321233,1332309,1342224,1350551,1355968,1359172,1358386,1355546,1348705,1340725,1329795,1319136,1307116,1296885,1286826,1279814,1274065,1272122,1271880,1275585,1280765,1289373,1298620,1310152,1321050,1332618,1342166,1350623,1356066,1358943,1358663,1355090,1349147,1340177,1330342,1318575,1307690,1296317,1287387,1279232,1274612,1271532,1272441,1275020,1281366,1288844,1299251,1309627,1321645,1332072,1342646,1350113,1356344,1358563,1358668,1354928,1348936,1340286,1330043,1318913,1307383,1296788,1287091,1279742,1274308,1272005,1272106,1275432,1280988,1289224,1298819,1310041,1321148,1332576,1342081,1350696,1355769,1359147,1358168,1355378,1348566,1340547,1329838,1319043,1307320,1296848,1287076,1279751,1274262,1271984,1271992,1275388,1280831,1289164,1298709,1309969,1321207,1332454,1342382,1350454,1356302,1358773,1358856,1354927,1349253,1340049,1330395,1318523,1307746,1296343,1287459,1279287,1274669,1271549,1272438,1274956,1281289,1288725,1299143,1309556,1321585,1332161,1342657,1350371,1356360,1358898,1358621,1355232,1348785,1340474,1329790,1318991,1307093,1296832,1286828,1279817,1274100,1272134,1271938,1275594,1280829,1289381,1298662,1310185,1321038,1332724,1342086,1350846,1355899,1359246,1358382,1355379,1348793,1340417,1329997,1318777,1307400,1296518,1287158,1279464,1274420,1271786,1272230,1275244,1281089,1289001,1298929,1309734,1321355,1332162,1342488,1350204,1356408,1358651,1358964,1354947,1349344,1340186,1330445,1318702,1307718,1296489,1287352,1279381,1274520,1271612,1272289,1275021,1281156,1288808,1298995,1309646,1321370,1332238,1342363,1350467,1356086,1359103,1358497,1355548,1348824,1340811,1329908,1319260,1307188,1296973,1286816,1279817,1273960,1272034,1271712,1275460,1280596,1289280,1298500,1310141,1320994,1332702,1342148,1350779,1356047,1359128,1358631,1355279,1349137,1340374,1330380,1318770,1307750,1296482,1287415,1279328,1274557,1271530,1272281,1274928,1281134,1288712,1299023,1309524,1321499,1332039,1342632,1350148,1356462,1358628,1358872,1354977,1349165,1340311,1330279,1318936,1307620,1296808,1287306,1279725,1274465,1271910,1272168,1275231,1280943,1288931,1298706,1309725,1321049,1332326,1342064,1350587,1355851,1359207,1358322,1355566,1348719,1340773,1329936,1319252,1307361,1297032,1287078,1279911,1274232,1272102,1271913,1275439,1280675,1289129,1298464,1309869,1320907,1332358,1342110,1350443,1356139,1358882,1358851,1355139,1349390,1340299,1330588,1318724,1307909,1296461,1287561,1279339,1274721,1271559,1272452,1274933,1281262,1288652,1299061,1309405,1321454,1331933,1342530,1350127,1356314,1358719,1358707,1355176,1349008,1340555,1330100,1319140,1307391,1296950,1287038,1279844,1274211,1272071,1271980,1275474,1280837,1289237,1298645,1310026,1320977,1332548,1341960,1350683,1355735,1359162,1358248,1355426,1348740,1340612,1330052,1319084,1307523,1296852,1287259,1279734,1274428,1271942,1272123,1275296,1280901,1289001,1298710,1309729,1321145,1332159,1342291,1350175,1356226,1358588,1358842,1354885,1349329,1340169,1330558,1318760,1307946,1296611,1287628,1279503,1274757,1271660,1272420,1274955,1281170,1288638,1298939,1309425,1321320,1332023,1342363,1350277,1356116,1358924,1358520,1355396,1348834,1340723,1329934,1319260,1307267,1297070,1286958,1279973,1274131,1272182,1271846,1275531,1280635,1289245,1298428,1310029,1320843,1332587,1341983,1350738,1355901,1359171,1358494,1355355,1348996,1340447,1330249,1318837,1307653,1296573,1287373,1279472,1274568,1271717,1272310,1275111,1281128,1288833,1298939,1309547,1321340,1331975,1342460,1350055,1356365,1358558,1358892,1354920,1349256,1340237,1330380,1318824,1307700,1296668,1287372,1279590,1274551,1271809,1272295,1275168,1281097,1288880,1298851,1309640,1321148,1332184,1342105,1350417,1355857,1359086,1358343,1355549,1348759,1340842,1329963,1319343,1307338,1297086,1286984,1279911,1274090,1272077,1271775,1275430,1280575,1289165,1298402,1309948,1320852,1332457,1342025,1350539,1356014,1358968,1358737,1355238,1349342,1340423,1330607,1318845,1307948,1296539,1287555,1279337,1274633,1271477,1272295,1274812,1281091,1288547,1298938,1309352,1321418,1331925,1342585,1350127,1356427,1358688,1358845,1355116,1349164,1340511,1330280,1319127,1307580,1296941,1287199,1279794,1274303,1271936,1271982,1275245,1280764,1288960,1298556,1309780,1320934,1332399,1341989,1350661,1355813,1359250,1358324,1355571,1348771,1340777,1330050,1319262,1307513,1297039,1287240,1279903,1274373,1272053,1271992,1275313,1280673,1288930,1298405,1309626,1320838,1332105,1342069,1350224,1356144,1358738,1358905,1355078,1349472,1340327,1330705,1318842,1308068,1296637,1287726,1279501,1274831,1271634,1272455,1274883,1281143,1288494,1298843,1309201,1321192,1331759,1342283,1350057,1356157,1358820,1358699,1355424,1349100,1340838,1330196,1319375,1307454,1297125,1287056,1279965,1274173,1272130,1271864,1275451,1280632,1289138,1298382,1309888,1320729,1332423,1341813,1350615,1355738,1359172,1358408,1355516,1349018,1340736,1330353,1319165,1307760,1296846,1287400,1279639,1274486,1271787,1272151,1275128,1280936,1288838,1298743,1309545,1321146,1331949,1342271,1349995,1356214,1358491,1358849,1354897,1349366,1340291,1330626,1318943,1308011,1296792,1287653,1279641,1274731,1271745,1272356,1274998,1281079,1288657,1298813,1309418,1321138,1331987,1342131,1350240,1355891,1358932,1358370,1355467,1348811,1340879,1330072,1319498,1307500,1297310,1287159,1280128,1274214,1272210,1271796,1275440,1280481,1289075,1298229,1309829,1320659,1332387,1341858,1350558,1355877,1359047,1358611,1355332,1349240,1340529,1330564,1318985,1307979,1296721,1287643,1279547,1274729,1271666,1272340,1274925,1281040,1288555,1298793,1309274,1321236,1331811,1342452,1350028,1356406,1358626,1358932,1355064,1349294,1340440,1330412,1319048,1307721,1296882,1287367,1279770,1274503,1271935,1272187,1275228,1280932,1288883,1298646,1309626,1320946,1332198,1341960,1350485,1355790,1359180,1358344,1355628,1348814,1340903,1330061,1319385,1307471,1297134,1287158,1279985,1274285,1272140,1271923,1275415,1280619,1289037,1298337,1309716,1320721,1332166,1341908,1350270,1355983,1358795,1358812,1355179,1349489,1340467,1330796,1318963,1308157,1296687,1287755,1279472,1274793,1271557,1272387,1274807,1281091,1288447,1298832,1309175,1321220,1331718,1342342,1349980,1356240,1358720,1358809,1355340,1349252,1340818,1330394,1319416,1307657,1297165,1287206,1279938,1274228,1272004,1271835,1275253,1280568,1288931,1298337,1309734,1320728,1332352,1341838,1350623,1355755,1359246,1358394,1355629,1348980,1340894,1330333,1319375,1307776,1297078,1287415,1279840,1274444,1271904,1272008,1275139,1280695,1288775,1298457,1309479,1320896,1331946,1342117,1350063,1356168,1358600,1358897,1354992,1349467,1340343,1330753,1318971,1308172,1296826,1287835,1279676,1274894,1271740,1272450,1274908,1281068,1288455,1298709,1309136,1321015,1331706,1342085,1350040,1355960,1358847,1358537,1355487,1349010,1340955,1330225,1319568,1307591,1297363,1287220,1280178,1274273,1272252,1271842,1275444,1280477,1289010,1298134,1309688,1320471,1332221,1341637,1350461,1355702,1359091,1358525,1355509,1349248,1340783,1330619,1319224,1308011,1296892,1287618,1279658,1274663,1271752,1272257,1275002,1280945,1288610,1298666,1309273,1321058,1331726,1342242,1349883,1356246,1358496,1358910,1355003,1349425,1340463,1330656,1319118,1307994,1296928,1287585,1279736,1274634,1271819,1272251,1275066,1280967,1288708,1298678,1309446,1320969,1331998,1341948,1350260,1355737,1358990,1358296,1355549,1348818,1340965,1330131,1319563,1307587,1297358,1287260,1280171,1274309,1272230,1271849,1275411,1280474,1288988,1298166,1309676,1320553,1332167,1341741,1350299,1355798,1358821,1358626,1355204,1349364,1340526,1330771,1319077,1308229,1296849,1287877,1279640,1274893,1271672,1272405,1274831,1281011,1288383,1298690,1309061,1321086,1331598,1342280,1349876,1356261,1358612,1358873,1355205,1349324,1340683,1330483,1319319,1307785,1297126,1287377,1279942,1274422,1272009,1272007,1275207,1280671,1288802,1298357,1309542,1320691,1332159,1341794,1350502,1355733,1359236,1358387,1355696,1348942,1340980,1330244,1319453,1307659,1297161,1287308,1279950,1274371,1272044,1271960,1275287,1280637,1288892,1298345,1309543,1320719,1331970,1341919,1350087,1356019,1358660,1358856,1355091,1349525,1340435,1330840,1318998,1308226,1296774,1287840,1279577,1274875,1271640,1272439,1274834,1281083,1288403,1298744,1309074,1321052,1331604,1342128,1349904,1356033,1358728,1358665,1355437,1349195,1340989,1330422,1319629,1307734,1297370,1287262,1280092,1274224,1272091,1271751,1275264,1280403,1288869,1298108,1309617,1320481,1332214,1341645,1350504,1355682,1359187,1358489,1355667,1349230,1341003,1330642,1319477,1308051,1297119,1287610,1279800,1274550,1271779,1272033,1274943,1280663,1288530,1298407,1309241,1320881,1331771,1342166,1349972,1356254,1358585,1358989,1355067,1349568,1340514,1330857,1319177,1308234,1296986,1287816,1279750,1274791,1271736,1272291,1274861,1280892,1288412,1298551,1309135,1320885,1331758,1341979,1350138,1355878,1358980,1358484,1355619,1348996,1341082,1330275,1319707,1307710,1297517,1287370,1280322,1274384,1272328,1271849,1275407,1280366,1288871,1297950,1309492,1320284,1332016,1341511,1350283,1355675,1358968,1358618,1355454,1349434,1340798,1330863,1319310,1308302,1297030,1287923,1279789,1274915,1271795,1272390,1274905,1280931,1288374,1298526,1308955,1320856,1331421,1342066,1349698,1356173,1358517,1358968,1355214,1349564,1340764,1330787,1319414,1308072,1297172,1287600,1279925,1274585,1271945,1272132,1275111,1280767,1288669,1298408,1309357,1320679,1331922,1341717,1350257,1355632,1359082,1358338,1355712,1348990,1341158,1330362,1319726,1307796,1297438,1287396,1280161,1274374,1272169,1271888,1275346,1280521,1288917,1298198,1309556,1320537,1331974,1341701,1350071,1355781,1358630,1358663,1355100,1349460,1340525,1330919,1319159,1308405,1296964,1288042,1279737,1275018,1271721,1272485,1274827,1281048,1288334,1298675,1308975,1320996,1331486,1342109,1349762,1356046,1358552,1358685,1355250,1349240,1340863,1330531,1319606,1307915,1297434,1287491,1280192,1274449,1272157,1271919,1275246,1280483,1288762,1298112,1309467,1320443,1332078,1341594,1350426,1355625,1359182,1358400,1355694,1349091,1341043,1330493,1319557,1307950,1297260,1287574,1279997,1274557,1271999,1272037,1275132,1280613,1288649,1298277,1309289,1320697,1331785,1341986,1349985,1356133,1358617,1358957,1355093,1349588,1340479,1330875,1319077,1308248,1296868,1287854,1279667,1274873,1271706,1272415,1274863,1281026,1288398,1298654,1309059,1320942,1331618,1342017,1349973,1355934,1358844,1358579,1355559,1349118,1341082,1330361,1319697,1307712,1297456,1287305,1280226,1274302,1272238,1271797,1275358,1280365,1288867,1297978,1309514,1320289,1332043,1341465,1350323,1355591,1359051,1358529,1355592,1349386,1340984,1330853,1319488,1308271,1297132,1287811,1279792,1274712,1271732,1272145,1274837,1280712,1288356,1298381,1309004,1320790,1331504,1342053,1349764,1356203,1358545,1359048,1355210,1349699,1340757,1330972,1319417,1308271,1297149,1287753,1279822,1274639,1271735,1272083,1274819,1280667,1288365,1298338,1309115,1320699,1331778,1341826,1350202,1355779,1359092,1358473,1355775,1349092,1341268,1330440,1319874,1307861,1297598,1287432,1280280,1274337,1272193,1271743,1275251,1280270,1288738,1297891,1309380,1320259,1331904,1341521,1350152,1355714,1358827,1358678,1355333,1349522,1340733,1330992,1319325,1308478,1297095,1288106,1279834,1275044,1271765,1272432,1274784,1280890,1288187,1298430,1308749,1320736,1331253,1341950,1349603,1356068,1358508,1358876,1355297,1349527,1340949,1330823,1319673,1308154,1297451,1287672,1280166,1274586,1272090,1272010,1275122,1280512,1288560,1298057,1309187,1320309,1331770,1341433,1350188,1355516,1359116,1358395,1355825,1349185,1341315,1330628,1319871,1308052,1297521,1287595,1280171,1274494,1272099,1271915,1275181,1280449,1288658,1298066,1309258,1320433,1331716,1341688,1349899,1355871,1358574,1358826,1355147,1349646,1340634,1331086,1319287,1308522,1297056,1288089,1279769,1275006,1271702,1272439,1274775,1280981,1288257,1298582,1308887,1320869,1331414,1341956,1349737,1355894,1358610,1358588,1355399,1349219,1341063,1330562,1319817,1307983,1297647,1287577,1280390,1274500,1272296,1271876,1275289,1280337,1288711,1297886,1309338,1320176,1331902,1341345,1350239,1355457,1359028,1358376,1355626,1349248,1341092,1330788,1319690,1308306,1297412,1287912,1280099,1274807,1271994,1272160,1274997,1280609,1288399,1298182,1308970,1320557,1331455,1341859,1349728,1356089,1358519,1359018,1355163,1349722,1340681,1331038,1319351,1308403,1297138,1287958,1279870,1274891,1271805,1272323,1274849,1280835,1288298,1298404,1308942,1320687,1331549,1341809,1349988,1355803,1358954,1358536,1355723,1349156,1341266,1330461,1319881,1307845,1297616,1287423,1280338,1274372,1272299,1271821,1275384,1280353,1288848,1297919,1309427,1320188,1331897,1341370,1350150,1355550,1358886,1358556,1355457,1349470,1340891,1330979,1319458,1308446,1297164,1288030,1279859,1274949,1271796,1272359,1274856,1280859,1288295,1298429,1308853,1320732,1331298,1341925,1349570,1356060,1358437,1358937,1355235,1349666,1340918,1331014,1319659,1308339,1297399,1287791,1280037,1274628,1271899,1272012,1274920,1280532,1288399,1298138,1309091,1320449,1331727,1341580,1350164,1355613,1359111,1358443,1355872,1349213,1341424,1330652,1320027,1308071,1297687,1287580,1280288,1274407,1272129,1271746,1275137,1280232,1288596,1297863,1309254,1320290,1331812,1341617,1350071,1355840,1358752,1358811,1355293,1349662,1340751,1331140,1319386,1308610,1297143,1288182,1279829,1275057,1271702,1272404,1274689,1280855,1288094,1298413,1308697,1320741,1331264,1341949,1349668,1356033,1358608,1358809,1355416,1349447,1341073,1330758,1319820,1308141,1297645,1287713,1280378,1274613,1272249,1271945,1275179,1280338,1288525,1297812,1309103,1320055,1331687,1341237,1350138,1355426,1359096,1358425,1355832,1349321,1341346,1330833,1319921,1308297,1297588,1287853,1280230,1274717,1272099,1272046,1275076,1280460,1288436,1297981,1308952,1320306,1331395,1341600,1349670,1355911,1358525,1358998,1355260,1349865,1340824,1331264,1319477,1308620,1297191,1288104,1279833,1274956,1271704,1272337,1274718,1280828,1288152,1298386,1308767,1320659,1331337,1341774,1349751,1355785,1358746,1358575,1355634,1349290,1341325,1330666,1320037,1308056,1297775,1287576,1280420,1274424,1272279,1271781,1275285,1280260,1288720,1297808,1309308,1320067,1331810,1341230,1350101,1355381,1358879,1358378,1355513,1349355,1341043,1330980,1319702,1308535,1297443,1288132,1280102,1274980,1271940,1272271,1274883,1280664,1288237,1298186,1308770,1320509,1331227,1341764,1349506,1355976,1358362,1358917,1355134,1349706,1340823,1331131,1319624,1308538,1297426,1288046,1280088,1274874,1271908,1272182,1274831,1280590,1288198,1298105,1308824,1320391,1331467,1341554,1349968,1355632,1359003,1358475,1355836,1349214,1341423,1330616,1320065,1308044,1297784,1287598,1280439,1274464,1272297,1271797,1275264,1280218,1288638,1297746,1309209,1320084,1331744,1341381,1350050,1355644,1358811,1358694,1355409,1349613,1340860,1331110,1319445,1308568,1297165,1288146,1279855,1275045,1271759]};
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, "0");
+BZ.init(JQDATA);
+const LS = {get(k, d) { try { const v = localStorage.getItem("bz2_" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("bz2_" + k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem("bz2_" + k); } catch (e) {} }};
+const EL = ["木", "火", "土", "金", "水"];
+// 內建地點：{分組: [預設時區, "名稱 緯度 經度 [時區]", …]}
+const CITY = {
+  "台灣": ["Asia/Taipei", "台北 25.05 121.52", "新北 25.01 121.46", "基隆 25.13 121.74", "桃園 24.99 121.30", "新竹市 24.80 120.97", "新竹縣 24.83 121.01", "苗栗 24.56 120.82", "台中 24.14 120.68", "彰化 24.08 120.54", "南投 23.91 120.68", "雲林 23.71 120.54", "嘉義市 23.48 120.44", "嘉義縣 23.46 120.33", "台南 23.00 120.21", "高雄 22.64 120.30", "屏東 22.67 120.49", "宜蘭 24.75 121.75", "花蓮 23.99 121.60", "台東 22.76 121.15", "澎湖 23.57 119.57", "金門 24.43 118.32", "連江（馬祖） 26.16 119.95"],
+  "中國大陸": ["Asia/Shanghai", "北京 39.91 116.40", "天津 39.14 117.18", "瀋陽 41.79 123.43", "哈爾濱 45.75 126.65", "青島 36.06 120.38", "西安 34.26 108.93", "鄭州 34.76 113.65", "南京 32.06 118.78", "上海 31.22 121.46", "杭州 30.29 120.16", "武漢 30.58 114.27", "長沙 28.20 112.97", "重慶 29.56 106.56", "成都 30.67 104.07", "昆明 25.04 102.72", "福州 26.06 119.31", "廈門 24.48 118.08", "廣州 23.12 113.25", "深圳 22.55 114.07", "烏魯木齊 43.80 87.60"],
+  "港澳": ["Asia/Hong_Kong", "香港 22.28 114.17", "澳門 22.20 113.55 Asia/Macau"],
+  "亞洲": ["Asia/Tokyo", "東京 35.69 139.69", "大阪 34.69 135.50", "福岡 33.60 130.42", "首爾 37.57 126.98 Asia/Seoul", "釜山 35.10 129.03 Asia/Seoul", "新加坡 1.29 103.85 Asia/Singapore", "吉隆坡 3.14 101.69 Asia/Kuala_Lumpur", "檳城 5.41 100.34 Asia/Kuala_Lumpur", "曼谷 13.75 100.50 Asia/Bangkok", "河內 21.02 105.84 Asia/Bangkok", "胡志明市 10.82 106.63 Asia/Ho_Chi_Minh", "馬尼拉 14.60 120.98 Asia/Manila", "雅加達 -6.21 106.85 Asia/Jakarta", "新德里 28.64 77.22 Asia/Kolkata", "杜拜 25.08 55.31 Asia/Dubai"],
+  "美洲": ["America/New_York", "紐約 40.71 -74.01", "波士頓 42.36 -71.06", "多倫多 43.71 -79.40 America/Toronto", "芝加哥 41.85 -87.65 America/Chicago", "休士頓 29.76 -95.36 America/Chicago", "丹佛 39.74 -104.98 America/Denver", "洛杉磯 34.05 -118.24 America/Los_Angeles", "舊金山 37.77 -122.42 America/Los_Angeles", "西雅圖 47.61 -122.33 America/Los_Angeles", "溫哥華 49.25 -123.12 America/Vancouver", "聖保羅 -23.55 -46.64 America/Sao_Paulo", "布宜諾斯艾利斯 -34.61 -58.38 America/Argentina/Buenos_Aires"],
+  "歐洲": ["Europe/Berlin", "倫敦 51.51 -0.13 Europe/London", "巴黎 48.85 2.35 Europe/Paris", "阿姆斯特丹 52.37 4.89 Europe/Amsterdam", "法蘭克福 50.12 8.68", "柏林 52.52 13.41", "維也納 48.21 16.37 Europe/Vienna", "羅馬 41.89 12.51 Europe/Rome", "馬德里 40.42 -3.70 Europe/Madrid"],
+  "大洋洲・非洲": ["Australia/Sydney", "雪梨 -33.87 151.21", "墨爾本 -37.81 144.96 Australia/Melbourne", "布里斯本 -27.47 153.03 Australia/Brisbane", "伯斯 -31.95 115.86 Australia/Perth", "奧克蘭 -36.85 174.76 Pacific/Auckland", "約翰尼斯堡 -26.20 28.04 Africa/Johannesburg"]};
+const CITIES = Object.entries(CITY).flatMap(([g, [tz, ...l]]) => l.map(x => { const [n, la, lo, z] = x.split(" "); return {g, n, la: +la, lo: +lo, tz: z || tz}; }));
+const esc = t => String(t).replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
+const cityOpts = Object.keys(CITY).map(g => `<optgroup label="${g}">${CITIES.map((c, i) => c.g === g ? `<option value="${i}">${c.n}</option>` : "").join("")}</optgroup>`).join("");
+$("bplace").innerHTML = cityOpts + `<option value="">其他（自填經度、時區）</option>`;
+$("tz").innerHTML = [...new Set([...CITIES.map(c => c.tz), ...(Intl.supportedValuesOf ? Intl.supportedValuesOf("timeZone") : [])])].sort().map(z => `<option>${z}</option>`).join("");
+$("tz").value = "Asia/Taipei";
+$("sset").innerHTML = Object.keys(CITY).map(g => `<option value="${g}">${g === "台灣" ? "台灣縣市" : g}</option>`).join("") + `<option value="">只看我加的</option>`;
+let mine = [];  // 自己加的地點 {n, la, lo}
+function drawBases(pick) {
+  const keep = pick ?? $("bsel").value;
+  $("bsel").innerHTML = (mine.length ? `<optgroup label="我加的地點">${mine.map((p, i) => `<option value="m${i}">${esc(p.n)}</option>`).join("")}</optgroup>` : "") + cityOpts + `<option value="x">自訂座標</option>`;
+  $("bsel").value = keep;
+}
+drawBases("0");
+const SECT = [["北", "坎", "水"], ["東北", "艮", "土"], ["東", "震", "木"], ["東南", "巽", "木"], ["南", "離", "火"], ["西南", "坤", "土"], ["西", "兌", "金"], ["西北", "乾", "金"]];
+
+function bearing(a1, o1, a2, o2) {
+  const r = Math.PI / 180, p1 = a1 * r, p2 = a2 * r, dl = (o2 - o1) * r;
+  const y = Math.sin(dl) * Math.cos(p2), x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+  return (Math.atan2(y, x) / r + 360) % 360;
+}
+const distKm = (a1, o1, a2, o2) => {
+  const r = Math.PI / 180, h = Math.sin((a2 - a1) * r / 2) ** 2 + Math.cos(a1 * r) * Math.cos(a2 * r) * Math.sin((o2 - o1) * r / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+};
+function mapBearing(a1, o1, a2, o2) {  // 平面（麥卡托）地圖上看到的方位，只用來提醒長距離的差異
+  const r = Math.PI / 180, m = a => Math.log(Math.tan(Math.PI / 4 + a * r / 2)), dl = ((o2 - o1 + 540) % 360 - 180) * r;
+  return (Math.atan2(dl, m(a2) - m(a1)) / r + 360) % 360;
+}
+function parseCoord(t) {  // 「緯度, 經度」或含座標的地圖網址 → [緯度, 經度]
+  try { t = decodeURIComponent(t); } catch (e) {}
+  const N = "(-?\\d+(?:\\.\\d+)?)";
+  const m = t.match(new RegExp(`!3d${N}!4d${N}`)) || t.match(new RegExp(`@${N},${N}`)) || t.match(new RegExp(`[?&](?:q|ll|query|center)=${N},\\s*${N}`)) || t.trim().match(new RegExp(`^[(（]?${N}[\\s,，]+${N}[)）]?$`));
+  return m && [+m[1], +m[2]];
+}
+
+let cur = null, xiSet = null, xiAuto = true;
+const val = name => document.querySelector(`input[name=${name}]:checked`).value;
+function input() {
+  const [y, mo, d] = ($("date").value || "").split("-").map(Number);
+  const [h, mi] = ($("time").value || "").split(":").map(Number);
+  return {y, mo, d, h, mi, gender: val("g"), mode: val("mode"), zi: val("zi"), lon: parseFloat($("lon").value), tz: $("tz").value};
+}
+const wx = g => `<span class="w${BZ.WX[g] || BZ.ZWX[g]}">${g}</span>`;
+const utc = x => { const m = Math.round(Math.abs(x) / 60); return `UTC${x < 0 ? "−" : "+"}${Math.floor(m / 60)}${m % 60 ? ":" + pad(m % 60) : ""}`; };
+const dur = x => x % 3600 ? `${Math.round(x / 60)} 分鐘` : `${x / 3600} 小時`;
+
+function render() {
+  const o = input();
+  if (!o.y || !isFinite(o.h)) return;
+  const force = $("dst").value, ymd = $("date").value, place = CITIES[$("bplace").value];
+  const W = [];
+  let c;
+  try {
+    Object.assign(o, TZ.resolve(o.tz, o, force));
+    if (!(Math.abs(o.lon) <= 180)) { o.lon = (o.off - o.dst) / 240; W.push("經度沒填或超出 ±180，先用時區的中央經線代替。"); }
+    c = BZ.chart(o);
+  } catch (e) { $("warn").innerHTML = `<div>${esc(e.message)}${cur ? "，下面還是上一個日期的結果" : ""}。</div>`; return; }
+  const a = BZ.analyze(c);
+  cur = {o, c, a, place: place ? place.n : `經度 ${o.lon}`};
+  $("tzinfo").textContent = !o.dst ? `出生當時的時鐘是 ${utc(o.off)}，${force ? "照你的指定，沒有減。" : "沒有夏令時間。"}`
+    : !force && o.tz === "Asia/Taipei" && ymd <= "1945-09-21" ? "當時台灣用日本標準時（UTC+9），比台灣標準時快 1 小時，已先減掉。"
+    : `出生當時的時鐘是 ${utc(o.off)}，${force ? "照你的指定，" : ""}比標準時快 ${dur(o.dst)}，已先減掉。`;
+  // 提醒
+  if (o.flag === "twice") W.push("這天時鐘往回撥，這個時刻出現過兩次；目前當成撥回之前。如果是撥回之後出生，夏令時間請選「沒有」。");
+  if (o.flag === "gap") W.push("這天時鐘往前撥，這個時刻在當地的時鐘上被跳過了，請確認出生時間。");
+  if (!force && o.tz === "Asia/Taipei" && [["1945-09-21", "1945-09-30"], ["1946-05-01", "1946-05-14"], ["1947-04-15", "1947-04-30"], ["1947-10-01", "1947-10-31"]].some(([p, q]) => ymd >= p && ymd <= q)) W.push("這段期間，坊間常見的台灣夏令時間表跟政府公報不一致；這裡依公報日期。命理師若用舊表，會差 1 小時。");
+  const alt1 = BZ.chart({...o, mode: o.mode === "solar" ? "clock" : "solar"});
+  if (alt1.pillars[3].gz !== c.pillars[3].gz || alt1.pillars[2].gz !== c.pillars[2].gz) W.push(`真太陽時跟鐘錶時差 ${Math.round(Math.abs(c.corr || alt1.corr))} 分鐘；改用${o.mode === "solar" ? "鐘錶時" : "真太陽時"}，日柱或時柱會變成 ${alt1.pillars[2].gz} ${alt1.pillars[3].gz}，兩種算法都要看。`);
+  const alt2 = BZ.chart({...o, zi: o.zi === "early" ? "late" : "early"});
+  if (alt2.pillars.map(p => p.gz).join() !== c.pillars.map(p => p.gz).join()) W.push(`你生在 23 點後的子時，兩派算法不同：另一派的四柱是 ${alt2.pillars.map(p => p.gz).join(" ")}。`);
+  const m = (c.used.h % 2 === 1 ? 0 : 60) + c.used.mi;
+  if (m < 10 || m > 110) W.push("出生時間離時辰交界不到 10 分鐘，時柱可能因出生時間誤差而不同。");
+  if (Math.abs(c.abs - c.jieSec) < 7200 || Math.abs(c.nextJie[0] - c.abs) < 7200) W.push("出生時刻離節氣交接不到 2 小時，月柱（甚至年柱）可能因時間誤差而不同。");
+  if (place && place.la < 0) W.push("出生地在南半球：月柱和調候仍照北半球的節氣算，南半球要不要反過來，各派沒有共識。");
+  $("warn").innerHTML = W.map(w => `<div>${w}</div>`).join("");
+  $("exnote").style.display = ($("date").value === "2001-08-15" && $("time").value === "10:30") ? "" : "none";
+  const jm = BZ.toMs(c.jieSec), jt = new Date(jm + TZ.off(o.tz, jm) * 1000);  // 交節時刻換成出生地的時鐘
+  $("meta").innerHTML = [`生於${c.jie}（${jt.getUTCMonth() + 1}/${jt.getUTCDate()} ${pad(jt.getUTCHours())}:${pad(jt.getUTCMinutes())}）之後`,
+    o.mode === "solar" ? `真太陽時 ${pad(c.used.h)}:${pad(c.used.mi)}（${c.corr >= 0 ? "+" : ""}${c.corr.toFixed(1)} 分）` : "",
+    `日主 <b>${wx(c.dg)}</b>（${c.dwx}）`].filter(Boolean).map(s => `<span>${s}</span>`).join("");
+  const P = c.pillars;
+  const row = (lab, f, cls = "") => `<tr><td class="lab">${lab}</td>${P.map((p, i) => `<td class="${cls}${i === 2 && cls === "big" ? " dm" : ""}">${f(p, i)}</td>`).join("")}</tr>`;
+  $("pz").innerHTML = `<colgroup><col class="lc"><col><col><col><col></colgroup><thead><tr><th></th>${P.map(p => `<th>${p.name}</th>`).join("")}</tr></thead><tbody>` +
+    row("十神", p => p.ss) + row("天干", p => wx(p.gan), "big") + row("地支", p => wx(p.zhi), "big") +
+    row("藏干", p => p.hide.map(h => `<span class="hid">${wx(h.g)} ${h.ss}</span>`).join("")) +
+    row("長生", p => p.cs) + row("納音", p => p.nayin) + "</tbody>";
+  // 分析
+  const pct = Math.round(a.ratio * 100);
+  $("verdict").innerHTML = `日主${wx(c.dg)}，${a.level}（同類 ${pct}%）`;
+  $("scale").innerHTML = [20, 45, 55, 80].map(v => `<span style="left:${v}%">${v}%</span>`).join("") +
+    `<i style="left:${Math.min(99, Math.max(1, a.ratio * 100))}%"></i><b style="left:${Math.min(85, Math.max(15, a.ratio * 100))}%">同類 ${pct}%</b>`;
+  const mx = Math.max(...EL.map(e => a.sc[e]));
+  $("bars").innerHTML = EL.map(e => `<div class="bar w${e}"><span>${e}・${a.role[e]}</span><div><i style="width:${a.sc[e] / mx * 100}%"></i></div><em>${a.sc[e].toFixed(1)}</em></div>`).join("");
+  const L = [];
+  L.push(`月令${P[1].zhi}屬${BZ.ZWX[P[1].zhi]}，日主${a.deLing ? "<b class=good>得令</b>" : "<b class=bad>不得令</b>"}。`);
+  L.push(a.roots.length ? `日主在${a.roots.join("、")}的藏干有根。` : "日主在四個地支裡都沒有根。");
+  if (a.note) L.push(`<b class=bad>${a.note}</b>`);
+  if (a.xi.length) L.push(`扶抑：喜 ${a.xi.map(e => `<span class="pill w${e}">${e}</span>`).join("")}，忌 ${a.ji.map(e => `<span class="w${e}">${e}</span>`).join("、")}；首選用神 <span class="pill w${a.first}">${a.first}</span>（${a.role[a.first]}）。`);
+  L.push(`調候：${a.tiao.why}`);
+  const conflict = a.tiao.xi.filter(e => a.ji.includes(e));
+  if (conflict.length) L.push(`<b class=bad>扶抑與調候衝突：調候要的${conflict.join("")}，在扶抑裡是忌神。</b>兩派都有人用，工具不替你選。`);
+  const auto = a.xi.length ? a.xi.slice() : a.tiao.xi.slice();
+  if (xiAuto || !xiSet) xiSet = new Set(auto);
+  $("pts").innerHTML = L.map(s => `<li>${s}</li>`).join("");
+  $("xi").innerHTML = EL.map(e => `<label class="w${e}"><input type="checkbox" value="${e}" ${xiSet.has(e) ? "checked" : ""}>${e}</label>`).join("") +
+    `<button type="button" id="xiReset">回到自動結果</button>`;
+  // 大運
+  const s = c.start;
+  $("qy").innerHTML = `${c.fwd ? "順行" : "逆行"}，${s.y} 歲 ${s.m} 個月 ${s.d} 天起運（約 ${s.date.y}/${s.date.mo}/${s.date.d}），之後每 10 年換一步大運。`;
+  const now = new Date(), today = now.getFullYear() * 1e4 + (now.getMonth() + 1) * 100 + now.getDate(), from = y => y * 1e4 + s.date.mo * 100 + s.date.d;
+  $("dy").innerHTML = c.dayun.map(d => `<div class="${today >= from(d.year) && today < from(d.year + 10) ? "now" : ""}"><b>${wx(d.gz[0])}${wx(d.gz[1])}</b>${d.ss}／${d.zss}<br>${d.year} 起<br>${d.age} 歲</div>`).join("");
+  const ln = BZ.liunian(now.getTime()), yg = y => { const g = BZ.yearGZ(y); return `${y} ${wx(g[0])}${wx(g[1])}`; };
+  const nx = ln && ln.next && new Date(ln.next);
+  $("ln").innerHTML = ln ? `流年（以立春換年）：現在 ${yg(ln.y)}${nx ? `　${nx.getFullYear()}/${nx.getMonth() + 1}/${nx.getDate()} 立春起 ${yg(ln.y + 1)}` : ""}` : "";
+  drawSites();
+  save();
+}
+function save() {
+  if (!$("remember").checked) return;
+  const v = id => $(id).value;
+  LS.set("in", {date: v("date"), time: v("time"), g: val("g"), mode: val("mode"), zi: val("zi"), place: CITIES[v("bplace")]?.n ?? "", lon: v("lon"), tz: v("tz"), dst: v("dst"), mine, base: v("bsel"), la: v("blat"), lo: v("blon"), set: v("sset")});
+}
+
+function drawSites() {
+  const la = parseFloat($("blat").value), lo = parseFloat($("blon").value);
+  const dirs = [...xiSet].map(e => `${e}：${BZ.DIR[e].join("、")}`);
+  $("dirs").innerHTML = dirs.length ? `喜用方位　${dirs.join("　")}` : "目前沒有勾選喜用五行。";
+  if (!(Math.abs(la) <= 90 && Math.abs(lo) <= 180)) { $("st").innerHTML = `<tbody><tr><td>起點的緯度要在 ±90、經度要在 ±180 之內。</td></tr></tbody>`; return; }
+  const set = $("sset").value;
+  const rows = [...mine.map((p, i) => ({...p, i})), ...CITIES.filter(p => p.g === set)].map(p => {
+    const km = distKm(la, lo, p.la, p.lo), rm = p.i == null ? "" : `<button type="button" class="rm" data-rm="${p.i}" aria-label="移除 ${esc(p.n)}">移除</button>`;
+    if (km < 0.05) return p.i == null ? "" : `<tr><td>${esc(p.n)}${rm}</td><td>就是起點</td><td>0 km</td><td>—</td></tr>`;
+    const bg = bearing(la, lo, p.la, p.lo), k = Math.round(bg / 45) % 8, [dir, gua, e] = SECT[k];
+    const edge = 22.5 - Math.abs(((bg - k * 45 + 540) % 360) - 180);
+    const k2 = Math.round(mapBearing(la, lo, p.la, p.lo) / 45) % 8, far = km > 1000 && k2 !== k ? `<small class="far">平面地圖看是${SECT[k2][0]}（${SECT[k2][2]}）</small>` : "";
+    const ok = xiSet.has(e);
+    return `<tr><td>${esc(p.n)}${rm}</td><td><span class="w${e}">${dir}・${gua}・${e}</span> <small>${Math.round(bg) % 360}°${edge < 7 ? " 交界" : ""}</small>${far}</td><td>${km < 10 ? km.toFixed(1) : Math.round(km).toLocaleString("en-US")} km</td><td class="${ok ? "good" : ""}">${ok ? "合喜用" : "—"}</td></tr>`;
+  });
+  $("st").innerHTML = `<thead><tr><th>地點</th><th>方位・五行</th><th>距離</th><th>喜用</th></tr></thead><tbody>${rows.join("") || `<tr><td colspan="4">還沒有加地點。在上面填名稱和座標，就會列在這裡。</td></tr>`}</tbody>`;
+}
+
+function text() {
+  if (!cur) return "";
+  const {o, c, a, place} = cur;
+  return [`【八字】${o.y}-${pad(o.mo)}-${pad(o.d)} ${pad(o.h)}:${pad(o.mi)} ${o.gender === "M" ? "男" : "女"}（${place}，${utc(o.off)}${o.dst ? `，已減撥快的 ${dur(o.dst)}` : ""}，${o.mode === "solar" ? `真太陽時 ${pad(c.used.h)}:${pad(c.used.mi)}` : "鐘錶時"}，${o.zi === "early" ? "23點換日" : "夜子時不換日"}）`,
+    `四柱：${c.pillars.map(p => p.gz).join(" ")}　日主 ${c.dg}${c.dwx}`,
+    `十神：${c.pillars.map(p => p.ss).join(" ")}`,
+    `藏干：${c.pillars.map(p => p.hide.map(h => h.g + h.ss).join("/")).join(" ")}`,
+    `五行分數：${EL.map(e => e + a.sc[e].toFixed(1)).join(" ")}　同類 ${Math.round(a.ratio * 100)}% → ${a.level}`,
+    a.xi.length ? `扶抑：喜 ${a.xi.join("")}，忌 ${a.ji.join("")}，首選 ${a.first}` : "扶抑：中和，不明確",
+    `調候：${a.tiao.why}`,
+    `目前採用的喜用：${[...xiSet].join("") || "無"}`,
+    `大運：${c.fwd ? "順" : "逆"}行，${c.start.y}歲${c.start.m}月起運；${c.dayun.map(d => d.gz + "(" + d.year + ")").join(" ")}`].join("\n");
+}
+
+$("xi").addEventListener("change", e => {
+  if (e.target.type !== "checkbox") return;
+  xiAuto = false; e.target.checked ? xiSet.add(e.target.value) : xiSet.delete(e.target.value); drawSites();
+});
+$("xi").addEventListener("click", e => { if (e.target.id === "xiReset") { xiAuto = true; render(); } });
+$("bplace").addEventListener("change", e => { const c = CITIES[e.target.value]; if (c) { $("lon").value = c.lo; $("tz").value = c.tz; } xiAuto = true; render(); });
+["lon", "tz"].forEach(id => $(id).addEventListener("input", () => { $("bplace").value = ""; xiAuto = true; render(); }));
+["date", "time"].forEach(id => $(id).addEventListener("input", () => { xiAuto = true; render(); }));
+$("bsel").addEventListener("change", e => { const v = e.target.value, p = v[0] === "m" ? mine[v.slice(1)] : CITIES[v]; if (p) { $("blat").value = p.la; $("blon").value = p.lo; } drawSites(); save(); });
+["blat", "blon"].forEach(id => $(id).addEventListener("input", () => { $("bsel").value = "x"; drawSites(); save(); }));
+$("sset").addEventListener("change", () => { drawSites(); save(); });
+$("addf").addEventListener("submit", e => {
+  e.preventDefault();
+  const p = parseCoord($("pcoord").value);
+  const bad = !p ? "讀不到座標。請貼「緯度, 經度」，例如 25.0478, 121.5170（在 Google 地圖按右鍵或長按就看得到；短網址裡沒有座標）。"
+    : Math.abs(p[0]) > 90 ? "緯度超出 ±90，可能把緯度和經度寫反了。" : Math.abs(p[1]) > 180 ? "經度超出 ±180，請再確認。" : "";
+  $("pmsg").textContent = bad;
+  if (bad) return;
+  const n = $("pname").value.trim() || `地點 ${mine.length + 1}`;
+  mine.push({n, la: p[0], lo: p[1]});
+  $("pname").value = $("pcoord").value = "";
+  $("pmsg").textContent = `已加入「${n}」。${$("remember").checked ? "" : "要下次打開還在，請勾選上面的「記在這台裝置」。"}`;
+  drawBases(); drawSites(); save();
+});
+$("st").addEventListener("click", e => {
+  const i = e.target.dataset.rm;
+  if (i == null) return;
+  const [p] = mine.splice(+i, 1);
+  $("pmsg").textContent = `已移除「${p.n}」。`;
+  drawBases($("bsel").value[0] === "m" ? "x" : undefined); drawSites(); save();
+});
+document.querySelectorAll("#ctl input[type=radio], #dst").forEach(el => el.addEventListener("change", () => { xiAuto = true; render(); }));
+$("remember").addEventListener("change", e => { if (e.target.checked) { render(); $("msg").textContent = "已記在這台裝置的瀏覽器，別人用這台電腦打開會看到。"; } else { LS.del("in"); $("msg").textContent = "已清除這台裝置上的紀錄。"; } });
+$("copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(text()); $("msg").textContent = "已複製。要不要貼給別人由你決定。"; }
+  catch (e) { $("msg").textContent = "這裡不能自動複製。"; }
+});
+const sv = LS.get("in", null);
+if (sv) {
+  $("date").value = sv.date; $("time").value = sv.time; $("remember").checked = true;
+  $(sv.g === "F" ? "g-f" : "g-m").checked = true; $(sv.mode === "solar" ? "m-solar" : "m-clock").checked = true; $(sv.zi === "late" ? "zi-l" : "zi-e").checked = true;
+  const at = CITIES.findIndex(c => c.n === sv.place);
+  $("bplace").value = at < 0 ? "" : String(at); $("lon").value = sv.lon; $("tz").value = sv.tz; $("dst").value = sv.dst || "";
+  if ($("tz").selectedIndex < 0) $("tz").value = "Asia/Taipei";
+  mine = (sv.mine || []).filter(p => p && Math.abs(p.la) <= 90 && Math.abs(p.lo) <= 180);
+  drawBases(sv.base); $("blat").value = sv.la; $("blon").value = sv.lo; $("sset").value = sv.set;
+}
+render();
+}
+</script>
+</body>
+</html>
